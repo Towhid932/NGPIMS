@@ -1,1 +1,3067 @@
 
+```html
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বান্দরবান পার্বত্য জেলা পুলিশ - ছুটি তারিখ পরিবর্তন ব্যবস্থাপনা</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- SolaimanLipi Font -->
+    <link href="https://fonts.maateen.me/solaiman-lipi/font.css" rel="stylesheet">
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <style>
+        * {
+            font-family: 'SolaimanLipi', 'Kalpurush', 'Nikosh', sans-serif !important;
+        }
+        .fa, .fas, .far, .fab, .fa-solid, .fa-regular {
+            font-family: "Font Awesome 6 Free" !important;
+        }
+        body {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+        /* Horizontal Scrollable Tabs */
+        .tab-scroll-container {
+            display: flex;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
+        }
+        .tab-scroll-container::-webkit-scrollbar {
+            height: 5px;
+        }
+        .tab-scroll-container::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+        /* Sortable Headers */
+        th.sortable {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+        th.sortable:hover {
+            background-color: #e2e8f0;
+        }
+        /* Print Styles - A4, Left/Top = 1 inch, Right/Bottom = 0.5 inch */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin-top: 1in;
+                margin-left: 1in;
+                margin-right: 0.5in;
+                margin-bottom: 0.5in;
+            }
+            body * {
+                visibility: hidden !important;
+            }
+            #print-area, #print-area * {
+                visibility: visible !important;
+            }
+            #print-area {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+                color: black !important;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <!-- Branding -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="showMainView('home')">
+                    <div class="w-12 h-12 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 shrink-0 shadow">
+                        <i class="fa-solid fa-shield-halved text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-wide text-amber-300 leading-tight">বান্দরবান পার্বত্য জেলা পুলিশ</h1>
+                        <p class="text-xs sm:text-sm text-slate-300">অনলাইন ছুটির তারিখ পরিবর্তন আবেদন ও ব্যবস্থাপনা পোর্টাল</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu Buttons -->
+                <nav class="tab-scroll-container gap-2 py-1 items-center">
+                    <button onclick="showMainView('home')" id="nav-home" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-700 hover:bg-blue-600 text-white transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-house"></i> হোম
+                    </button>
+                    <button onclick="showMainView('apply')" id="nav-apply" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-file-pen"></i> ছুটির তারিখ পরিবর্তন আবেদন
+                    </button>
+                    <button onclick="openPrintLookupModal()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-print"></i> আবেদন প্রিন্ট
+                    </button>
+                    <button onclick="openAllNoticesModal()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow relative">
+                        <i class="fa-solid fa-bullhorn"></i> নোটিশ
+                        <span id="active-notice-badge" class="bg-rose-500 text-white text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <button id="nav-dashboard-btn" onclick="goToDashboard()" class="hidden px-3.5 py-2 rounded-xl text-sm font-semibold bg-purple-600 hover:bg-purple-500 text-white transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-gauge-high"></i> ড্যাশবোর্ড
+                    </button>
+                    <button id="nav-login-btn" onclick="openLoginModal()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-right-to-bracket"></i> লগইন
+                    </button>
+                    <button id="nav-logout-btn" onclick="logoutUser()" class="hidden px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-rose-300 border border-rose-400/40 transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-right-from-bracket"></i> লগআউট
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 no-print">
+
+        <!-- ==================== VIEW 1: HOME PAGE ==================== -->
+        <section id="view-home" class="space-y-6">
+            <!-- Running Notice Slider -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-900 to-indigo-900 px-4 py-2.5 flex items-center justify-between text-white">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                        <h2 class="text-base font-bold tracking-wide">চলমান জরুরি নোটিশ ও নির্দেশনাবলী</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="prevSlide()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
+                        <span id="slide-counter" class="text-xs font-semibold px-2">1 / 1</span>
+                        <button onclick="nextSlide()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+                <div id="notice-slider-content" class="p-5 sm:p-7 bg-gradient-to-br from-blue-50 via-white to-amber-50/40 min-h-[150px] flex flex-col justify-center transition-all">
+                    <!-- Dynamic Slide Content -->
+                </div>
+            </div>
+
+            <!-- Action Bar Below Slider: "আপনার আবেদন" Button -->
+            <div class="flex flex-wrap items-center justify-center sm:justify-between gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex items-center gap-2 text-slate-700 text-sm">
+                    <i class="fa-solid fa-circle-info text-blue-600 text-lg"></i>
+                    <span>আপনার দাখিলকৃত সকল ছুটির তারিখ পরিবর্তনের আবেদনের অবস্থা ও বিস্তারিত জানতে ক্লিক করুন:</span>
+                </div>
+                <button onclick="openMyAppsModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open"></i> আপনার আবেদন
+                </button>
+            </div>
+
+            <!-- Public Pending Applications Table -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-hourglass-half text-amber-600"></i> সকল পেন্ডিং আবেদনের তালিকা
+                        </h2>
+                        <p class="text-xs text-slate-500">সর্বশেষ দাখিলকৃত ও প্রক্রিয়াধীন ছুটির তারিখ পরিবর্তনের আবেদনসমূহ</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="home-pending-search" oninput="renderHomePendingTable()" placeholder="বিপি/নাম/কর্মস্থল খুঁজুন..." class="px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table id="home-pending-table" class="w-full text-sm text-left border-collapse">
+                        <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="p-3 border-r">ক্রমিক</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('homePending', 'bpCiv')">বিপি/সিআইভি <i class="fa-solid fa-sort text-xs ml-1"></i></th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('homePending', 'rank')">পদবি ও ব্রাশ <i class="fa-solid fa-sort text-xs ml-1"></i></th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('homePending', 'name')">নাম <i class="fa-solid fa-sort text-xs ml-1"></i></th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('homePending', 'workplace')">বর্তমান কর্মস্থল <i class="fa-solid fa-sort text-xs ml-1"></i></th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('homePending', 'leaveType')">ছুটির ধরণ ও পরিমাণ <i class="fa-solid fa-sort text-xs ml-1"></i></th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('homePending', 'revisedStartDate')">সংশোধিত তারিখ <i class="fa-solid fa-sort text-xs ml-1"></i></th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('homePending', 'submittedAt')">দাখিলের সময় <i class="fa-solid fa-sort text-xs ml-1"></i></th>
+                                <th class="p-3 sortable" onclick="sortTable('homePending', 'status')">স্টেটাস <i class="fa-solid fa-sort text-xs ml-1"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="home-pending-tbody" class="divide-y divide-slate-200">
+                            <!-- Rows rendered via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: LEAVE CHANGE APPLICATION FORM ==================== -->
+        <section id="view-apply" class="hidden">
+            <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-emerald-800 to-teal-900 px-6 py-4 text-white flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold flex items-center gap-2"><i class="fa-solid fa-file-signature"></i> ছুটির তারিখ পরিবর্তন আবেদন ফরম</h2>
+                        <p class="text-xs text-emerald-200 mt-0.5">সকল তথ্য সঠিকভাবে পূরণ করুন (তারকা চিহ্নিত ঘরগুলো আবশ্যক)</p>
+                    </div>
+                    <button onclick="showMainView('home')" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold">ফিরে যান</button>
+                </div>
+
+                <form id="leave-change-form" onsubmit="submitLeaveApplication(event)" class="p-5 sm:p-8 space-y-5">
+                    <!-- Row 1: BP/CIV & Auto Fetch Info -->
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">বিপি / সিআইভি নম্বর <span class="text-rose-600">*</span></label>
+                                <input type="text" id="app-bpciv" oninput="handleBpCivInput(this)" maxlength="13" placeholder="যেমন: BP9215123456 অথবা CIV2015123456" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none uppercase font-bold tracking-wider" required>
+                                <p id="bpciv-helper" class="text-xs text-slate-600 mt-1">শুরুতে BP হলে মোট ১২ ডিজিট এবং CIV হলে মোট ১৩ ডিজিট দিন।</p>
+                            </div>
+                            <div class="flex items-center">
+                                <div id="ngpims-fetch-status" class="w-full p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-600">
+                                    <i class="fa-solid fa-database text-blue-600 mr-1"></i> সঠিক BP (১২ ডিজিট) বা CIV (১৩ ডিজিট) দিলে NGPIMS ডাটাবেইজ হতে তথ্য স্বয়ংক্রিয়ভাবে লোড হবে।
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Rank, Brush No, Name -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">পদবি (লক করা) <span class="text-rose-600">*</span></label>
+                            <input type="text" id="app-rank" readonly placeholder="অটোমেটিক আসবে" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-slate-100 text-slate-700 font-semibold cursor-not-allowed" required>
+                        </div>
+                        <div id="brush-no-container">
+                            <label class="block text-sm font-bold text-slate-700 mb-1">ব্রাশ নং (সর্বোচ্চ ৪ ডিজিট) <span id="brush-req-star" class="text-rose-600">*</span></label>
+                            <input type="text" id="app-brush" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="যেমন: 355" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">নাম (লক করা) <span class="text-rose-600">*</span></label>
+                            <input type="text" id="app-name" readonly placeholder="অটোমেটিক আসবে" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-slate-100 text-slate-700 font-semibold cursor-not-allowed" required>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Workplace, Leave Type, Leave Days -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">বর্তমান কর্মস্থল <span class="text-rose-600">*</span></label>
+                            <select id="app-workplace" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none bg-white" required>
+                                <option value="">-- কর্মস্থল নির্বাচন করুন --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">ছুটির ধরণ <span class="text-rose-600">*</span></label>
+                            <select id="app-leave-type" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none bg-white" required>
+                                <option value="">-- ছুটির ধরণ নির্বাচন করুন --</option>
+                                <option value="অর্জিত ছুটি">অর্জিত ছুটি</option>
+                                <option value="নৈমিত্তিক ছুটি">নৈমিত্তিক ছুটি</option>
+                                <option value="আরআরএল ছুটি">আরআরএল ছুটি</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">ছুটির পরিমাণ (দিন) <span class="text-rose-600">*</span></label>
+                            <select id="app-leave-days" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none bg-white" required>
+                                <option value="">-- দিন নির্বাচন করুন --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 4: Sanction Office, Memo No, Memo Date -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">ছুটি মঞ্জুরের অফিস <span class="text-rose-600">*</span></label>
+                            <select id="app-sanction-office" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none bg-white" required>
+                                <option value="">-- অফিস নির্বাচন করুন --</option>
+                                <option value="রিজার্ভ অফিস">রিজার্ভ অফিস</option>
+                                <option value="পুলিশ সুপারের কার্যালয়">পুলিশ সুপারের কার্যালয়</option>
+                                <option value="সদর সার্কেল অফিস">সদর সার্কেল অফিস</option>
+                                <option value="রুমা সার্কেল অফিস">রুমা সার্কেল অফিস</option>
+                                <option value="লামা সার্কেল অফিস">লামা সার্কেল অফিস</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">ছুটি মঞ্জুরের স্মারক নং (সর্বোচ্চ ৪ ডিজিট) <span class="text-rose-600">*</span></label>
+                            <input type="text" id="app-memo-no" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="যেমন: 1245" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">স্মারকের তারিখ (দিন/মাস/বছর) <span class="text-rose-600">*</span></label>
+                            <input type="date" id="app-memo-date" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none" required>
+                        </div>
+                    </div>
+
+                    <!-- Row 5: Previous Start Date & Reason Not Going -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">পূর্বে ছুটি শুরুর তারিখ (দিন/মাস/বছর) <span class="text-rose-600">*</span></label>
+                            <input type="date" id="app-prev-start-date" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">যেতে না পারার কারণ <span class="text-rose-600">*</span></label>
+                            <select id="app-not-going-reason" onchange="toggleCustomInput('app-not-going-reason', 'app-not-going-other-wrap')" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none bg-white" required>
+                                <option value="">-- কারণ নির্বাচন করুন --</option>
+                                <option value="সরকারি ডিউটিতে">সরকারি ডিউটিতে</option>
+                                <option value="ভিআইপি ডিউটিতে">ভিআইপি ডিউটিতে</option>
+                                <option value="অন্যান্য">অন্যান্য</option>
+                            </select>
+                            <div id="app-not-going-other-wrap" class="hidden mt-2">
+                                <input type="text" id="app-not-going-other" placeholder="যেতে না পারার কারণ টাইপ করুন..." class="w-full px-3.5 py-2 border border-amber-400 rounded-xl bg-amber-50/40 focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 6: Revised Start Date & Reason Going Later -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">সংশোধিত ছুটি শুরুর তারিখ (দিন/মাস/বছর) <span class="text-rose-600">*</span></label>
+                            <input type="date" id="app-revised-start-date" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">পরে ছুটিতে রওয়ানার কারণ <span class="text-rose-600">*</span></label>
+                            <select id="app-later-reason" onchange="toggleCustomInput('app-later-reason', 'app-later-other-wrap')" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none bg-white" required>
+                                <option value="">-- কারণ নির্বাচন করুন --</option>
+                                <option value="পারিবারিক কারণে">পারিবারিক কারণে</option>
+                                <option value="নিজের অসুস্থতার জনিত কারণে">নিজের অসুস্থতার জনিত কারণে</option>
+                                <option value="মায়ের অসুস্থতা জনিত কারণে">মায়ের অসুস্থতা জনিত কারণে</option>
+                                <option value="পিতার অসুস্থতা জনিত কারণে">পিতার অসুস্থতা জনিত কারণে</option>
+                                <option value="সন্তানের অসুস্থতা জনিত কারণে">সন্তানের অসুস্থতা জনিত কারণে</option>
+                                <option value="স্ত্রীর চিকিৎসা জনিত কারণে">স্ত্রীর চিকিৎসা জনিত কারণে</option>
+                                <option value="পরীক্ষা জনিত কারণে">পরীক্ষা জনিত কারণে</option>
+                                <option value="অন্যান্য">অন্যান্য</option>
+                            </select>
+                            <div id="app-later-other-wrap" class="hidden mt-2">
+                                <input type="text" id="app-later-other" placeholder="পরে ছুটিতে রওয়ানার কারণ টাইপ করুন..." class="w-full px-3.5 py-2 border border-amber-400 rounded-xl bg-amber-50/40 focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-4 border-t border-slate-200 flex flex-wrap justify-end gap-3">
+                        <button type="reset" onclick="resetApplicationForm()" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold transition">রিসেট</button>
+                        <button type="submit" class="px-7 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> আবেদন সেইভ করুন
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: UNIT CHIEF DASHBOARD ==================== -->
+        <section id="view-unit-chief" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">ইউনিট চীফ প্যানেল</span>
+                    <h2 id="uc-header-title" class="text-xl font-bold text-slate-800 mt-1">ইউনিট ড্যাশবোর্ড</h2>
+                    <p id="uc-header-subtitle" class="text-xs text-slate-500"></p>
+                </div>
+                <div class="tab-scroll-container gap-2">
+                    <button onclick="switchUcMainTab('apps')" id="uc-main-tab-apps" class="px-4 py-2 rounded-xl font-bold text-sm bg-blue-700 text-white shadow">
+                        <i class="fa-solid fa-folder-open mr-1"></i> আবেদন
+                    </button>
+                    <button onclick="switchUcMainTab('chat')" id="uc-main-tab-chat" class="px-4 py-2 rounded-xl font-bold text-sm bg-slate-200 text-slate-700 hover:bg-slate-300">
+                        <i class="fa-solid fa-comments mr-1"></i> লাইভ চ্যাট
+                    </button>
+                </div>
+            </div>
+
+            <!-- UC Tab 1: Applications -->
+            <div id="uc-section-apps" class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6">
+                <div class="tab-scroll-container gap-2 pb-4 mb-4 border-b border-slate-200">
+                    <button onclick="switchUcSubTab('pending')" id="uc-sub-pending" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-600 text-white">পেন্ডিং</button>
+                    <button onclick="switchUcSubTab('completed')" id="uc-sub-completed" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">আবেদন সম্পন্ন</button>
+                    <button onclick="switchUcSubTab('recycle')" id="uc-sub-recycle" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">আবেদন রিসাইকেল বিন</button>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <input type="text" id="uc-app-search" oninput="renderUcApplications()" placeholder="সার্চ করুন..." class="px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                    <div class="flex gap-2">
+                        <button onclick="printTableSection('uc-app-table', 'ইউনিট আবেদন তালিকা')" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs font-semibold"><i class="fa-solid fa-print mr-1"></i> প্রিন্ট</button>
+                        <button onclick="exportTableToExcel('uc-app-table', 'Unit_Applications')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table id="uc-app-table" class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 font-bold text-slate-700 border-b">
+                            <tr>
+                                <th class="p-3 border-r">ক্রমিক</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('ucApps', 'bpCiv')">বিপি/সিআইভি</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('ucApps', 'rank')">পদবি ও ব্রাশ</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('ucApps', 'name')">নাম</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('ucApps', 'leaveType')">ছুটির তথ্য</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('ucApps', 'revisedStartDate')">সংশোধিত তারিখ</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('ucApps', 'status')">স্টেটাস</th>
+                                <th class="p-3">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="uc-app-tbody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- UC Tab 2: Live Chat -->
+            <div id="uc-section-chat" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 space-y-4">
+                <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-comments text-blue-600 mr-1"></i> ইউনিট ও এডমিন লাইভ চ্যাট</h3>
+                <div class="flex gap-2">
+                    <input type="text" id="uc-chat-input" placeholder="নতুন বার্তা টাইপ করুন..." class="flex-grow px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none">
+                    <button onclick="sendChatMessage('uc-chat-input')" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"><i class="fa-solid fa-paper-plane mr-1"></i> পাঠান</button>
+                </div>
+                <div id="uc-chat-list" class="space-y-3 max-h-[450px] overflow-y-auto pt-2"></div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: ADMIN DASHBOARD ==================== -->
+        <section id="view-admin" class="hidden space-y-5">
+            <!-- Admin Header -->
+            <div class="bg-gradient-to-r from-slate-900 to-blue-950 text-white rounded-2xl shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-900">সুপার এডমিন প্যানেল</span>
+                    <h2 id="admin-welcome-title" class="text-xl font-bold mt-1">কেন্দ্রীয় ছুটি ব্যবস্থাপনা ড্যাশবোর্ড</h2>
+                </div>
+                <button onclick="resetDemoDataConfirm()" class="px-3.5 py-2 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-xs font-bold self-start sm:self-auto">
+                    <i class="fa-solid fa-rotate mr-1"></i> ডিফল্ট ডেমো ডাটা রিসেট
+                </button>
+            </div>
+
+            <!-- Admin 7 Main Scrollable Tabs -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2">
+                <div class="tab-scroll-container gap-2">
+                    <button onclick="switchAdminTab('applications')" id="adm-tab-applications" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-700 text-white">১. আবেদন</button>
+                    <button onclick="switchAdminTab('chat')" id="adm-tab-chat" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">২. লাইভ চ্যাট</button>
+                    <button onclick="switchAdminTab('notices')" id="adm-tab-notices" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">৩. নোটিশ</button>
+                    <button onclick="switchAdminTab('recycle')" id="adm-tab-recycle" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">৪. রিসাইকেল বিন</button>
+                    <button onclick="switchAdminTab('unitchiefs')" id="adm-tab-unitchiefs" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">৫. ইউনিট সিফ আইডি</button>
+                    <button onclick="switchAdminTab('ngpims')" id="adm-tab-ngpims" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">৬. NGPIMS database</button>
+                    <button onclick="switchAdminTab('logs')" id="adm-tab-logs" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">৭. লগস</button>
+                </div>
+            </div>
+
+            <!-- ADMIN TAB 1: APPLICATIONS -->
+            <div id="adm-sec-applications" class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6">
+                <div class="tab-scroll-container gap-2 pb-4 mb-4 border-b">
+                    <button onclick="switchAdmAppSub('pending')" id="adm-app-sub-pending" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-600 text-white">আবেদন পেন্ডিং</button>
+                    <button onclick="switchAdmAppSub('completed')" id="adm-app-sub-completed" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">আবেদন সম্পন্ন</button>
+                    <button onclick="switchAdmAppSub('recycle')" id="adm-app-sub-recycle" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">আবেদন রিসাইকেল বিন</button>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <input type="text" id="adm-app-search" oninput="renderAdminApplications()" placeholder="বিপি/নাম/ইউনিট খুঁজুন..." class="px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                    <div class="flex gap-2">
+                        <button onclick="printTableSection('adm-app-table', 'এডমিন আবেদন তালিকা')" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs font-semibold"><i class="fa-solid fa-print mr-1"></i> প্রিন্ট</button>
+                        <button onclick="exportTableToExcel('adm-app-table', 'Admin_Applications')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table id="adm-app-table" class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 font-bold text-slate-700 border-b">
+                            <tr>
+                                <th class="p-3 border-r">ক্রমিক</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('admApps', 'bpCiv')">বিপি/সিআইভি</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('admApps', 'rank')">পদবি ও ব্রাশ</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('admApps', 'name')">নাম</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('admApps', 'workplace')">কর্মস্থল</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('admApps', 'leaveType')">ছুটির তথ্য</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('admApps', 'status')">স্টেটাস</th>
+                                <th class="p-3 border-r">ইডিট / ডিলিট</th>
+                                <th class="p-3">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adm-app-tbody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ADMIN TAB 2: LIVE CHAT -->
+            <div id="adm-sec-chat" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 space-y-4">
+                <div class="tab-scroll-container gap-2 pb-3 border-b">
+                    <button onclick="switchAdmChatSub('chat')" id="adm-chat-sub-chat" class="px-4 py-2 rounded-xl text-sm font-bold bg-blue-700 text-white">চ্যাট</button>
+                    <button onclick="switchAdmChatSub('recycle')" id="adm-chat-sub-recycle" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">রিসাইকেল বিন</button>
+                </div>
+
+                <div id="adm-chat-compose" class="flex gap-2">
+                    <input type="text" id="adm-chat-input" placeholder="এডমিন বার্তা টাইপ করুন..." class="flex-grow px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none">
+                    <button onclick="sendChatMessage('adm-chat-input')" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"><i class="fa-solid fa-paper-plane mr-1"></i> পোস্ট করুন</button>
+                </div>
+
+                <div id="adm-chat-list" class="space-y-3 max-h-[450px] overflow-y-auto"></div>
+            </div>
+
+            <!-- ADMIN TAB 3: NOTICES -->
+            <div id="adm-sec-notices" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 space-y-4">
+                <div class="tab-scroll-container gap-2 pb-3 border-b">
+                    <button onclick="switchAdmNoticeSub('add')" id="adm-not-sub-add" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white">নোটিশ এড</button>
+                    <button onclick="switchAdmNoticeSub('all')" id="adm-not-sub-all" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">সকল নোটিশ</button>
+                    <button onclick="switchAdmNoticeSub('recycle')" id="adm-not-sub-recycle" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">নোটিশ রিসাইকেল বিন</button>
+                </div>
+
+                <!-- Notice Add Form -->
+                <form id="notice-add-form" onsubmit="addNewNotice(event)" class="max-w-2xl space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">নোটিশের শিরোনাম <span class="text-rose-600">*</span></label>
+                        <input type="text" id="not-title" required placeholder="নোটিশের শিরোনাম লিখুন..." class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">নোটিশের বিস্তারিত বিবরণ <span class="text-rose-600">*</span></label>
+                        <textarea id="not-body" rows="3" required placeholder="বিস্তারিত লিখুন..." class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">নোটিশ শুরু তারিখ <span class="text-rose-600">*</span></label>
+                            <input type="date" id="not-start-date" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">শেষ তারিখ <span class="text-rose-600">*</span></label>
+                            <input type="date" id="not-end-date" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">স্টেটাস <span class="text-rose-600">*</span></label>
+                            <select id="not-status" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+                                <option value="চলমান">চলমান</option>
+                                <option value="বন্ধ">বন্ধ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">নোটিশ সংরক্ষণ করুন</button>
+                </form>
+
+                <!-- Notices Table -->
+                <div id="adm-notice-table-wrap" class="hidden overflow-x-auto rounded-xl border border-slate-200">
+                    <div class="flex justify-end gap-2 p-2 bg-slate-50 border-b">
+                        <button onclick="printTableSection('adm-notice-table', 'নোটিশ তালিকা')" class="px-3 py-1 rounded-lg bg-slate-700 text-white text-xs">প্রিন্ট</button>
+                        <button onclick="exportTableToExcel('adm-notice-table', 'Notices')" class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs">Excel</button>
+                    </div>
+                    <table id="adm-notice-table" class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 font-bold border-b">
+                            <tr>
+                                <th class="p-3 border-r">ক্রমিক</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('notices', 'title')">শিরোনাম</th>
+                                <th class="p-3 border-r">বিবরণ</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('notices', 'startDate')">শুরু তারিখ</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('notices', 'endDate')">শেষ তারিখ</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('notices', 'status')">স্টেটাস</th>
+                                <th class="p-3">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adm-notice-tbody" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ADMIN TAB 4: GLOBAL RECYCLE BIN -->
+            <div id="adm-sec-recycle" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 space-y-4">
+                <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-trash-can-arrow-up text-rose-600 mr-1"></i> সমন্বিত রিসাইকেল বিন (আবেদন, নোটিশ, চ্যাট, NGPIMS)</h3>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table id="adm-global-recycle-table" class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 font-bold border-b">
+                            <tr>
+                                <th class="p-3 border-r">ক্রমিক</th>
+                                <th class="p-3 border-r">ধরণ</th>
+                                <th class="p-3 border-r">তথ্য বিবরণী</th>
+                                <th class="p-3">পুনরুদ্ধার / স্থায়ী ডিলিট</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adm-global-recycle-tbody" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ADMIN TAB 5: UNIT CHIEF IDS -->
+            <div id="adm-sec-unitchiefs" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 space-y-5">
+                <div class="tab-scroll-container gap-2 pb-3 border-b">
+                    <button onclick="switchAdmUcSub('add')" id="adm-uc-sub-add" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white">নতুন আইডি</button>
+                    <button onclick="switchAdmUcSub('all')" id="adm-uc-sub-all" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">সকল আইডি</button>
+                    <button onclick="switchAdmUcSub('recycle')" id="adm-uc-sub-recycle" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">ইউনিট সীফ আইডি রিসাইকেল বিন</button>
+                </div>
+
+                <!-- Sub-tab 1: Add Unit Chief Form -->
+                <div id="adm-uc-add-wrap">
+                    <form onsubmit="addUnitChiefId(event)" class="bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ইউনিটের নাম <span class="text-rose-600">*</span></label>
+                            <select id="uc-new-unit" required class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">পদমর্যাদা <span class="text-rose-600">*</span></label>
+                            <select id="uc-new-designation" required class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm">
+                                <option value="">-- পদমর্যাদা নির্বাচন --</option>
+                                <option value="অতিরিক্ত পুলিশ সুপার">অতিরিক্ত পুলিশ সুপার</option>
+                                <option value="সহকারী পুলিশ সুপার">সহকারী পুলিশ সুপার</option>
+                                <option value="ডিআইও-১">ডিআইও-১</option>
+                                <option value="অফিসার ইনচার্জ">অফিসার ইনচার্জ</option>
+                                <option value="আরওআই">আরওআই</option>
+                                <option value="আরআই">আরআই</option>
+                                <option value="ইনচার্জ">ইনচার্জ</option>
+                                <option value="আরও-১">আরও-১</option>
+                                <option value="কোর্ট পুলিশ পরিদর্শক">কোর্ট পুলিশ পরিদর্শক</option>
+                                <option value="আবাসিক মেডিকেল অফিসার">আবাসিক মেডিকেল অফিসার</option>
+                                <option value="প্রধান সহকারী">প্রধান সহকারী</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ইউজার আইডি (BP ১২ / CIV ১৩ ডিজিট) <span class="text-rose-600">*</span></label>
+                            <input type="text" id="uc-new-userid" required maxlength="13" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" placeholder="BP9012345678 / CIV..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">নাম (বাংলায়) <span class="text-rose-600">*</span></label>
+                            <input type="text" id="uc-new-officer" required placeholder="বাংলায় নাম লিখুন" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">পাসওয়ার্ড <span class="text-rose-600">*</span></label>
+                            <input type="text" id="uc-new-pass" required placeholder="পাসওয়ার্ড" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm">ইউনিট আইডি যুক্ত করুন</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Sub-tab 2 & 3: Unit Chief List / Recycle Bin -->
+                <div id="adm-uc-list-wrap" class="hidden space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <input type="text" id="adm-uc-search" oninput="renderUnitChiefsTable()" placeholder="ইউনিট, পদমর্যাদা বা আইডি খুঁজুন..." class="px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                        <div class="flex gap-2">
+                            <button onclick="printTableSection('adm-uc-table', 'ইউনিট চীফ আইডি তালিকা')" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs">প্রিন্ট</button>
+                            <button onclick="exportTableToExcel('adm-uc-table', 'Unit_Chief_IDs')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs">Excel</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table id="adm-uc-table" class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 font-bold border-b">
+                                <tr>
+                                    <th class="p-3 border-r">ক্রমিক</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('unitChiefs', 'unit')">ইউনিটের নাম</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('unitChiefs', 'designation')">পদমর্যাদা</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('unitChiefs', 'userId')">ইউজার আইডি</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('unitChiefs', 'officerName')">নাম (বাংলায়)</th>
+                                    <th class="p-3 border-r">পাসওয়ার্ড</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('unitChiefs', 'active')">অবস্থা</th>
+                                    <th class="p-3">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adm-uc-tbody" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADMIN TAB 6: NGPIMS DATABASE -->
+            <div id="adm-sec-ngpims" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 space-y-4">
+                <div class="tab-scroll-container gap-2 pb-3 border-b">
+                    <button onclick="switchNgpimsSub('db')" id="ng-sub-db" class="px-4 py-2 rounded-xl text-sm font-bold bg-blue-700 text-white">NGPIMS DB</button>
+                    <button onclick="switchNgpimsSub('add')" id="ng-sub-add" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">NGPIMS DATA ADD</button>
+                    <button onclick="switchNgpimsSub('recycle')" id="ng-sub-recycle" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">NGPIMS রিসাইকেল বিন</button>
+                </div>
+
+                <!-- NGPIMS ADD FORM -->
+                <form id="ngpims-add-form" onsubmit="addNgpimsMember(event)" class="hidden max-w-3xl bg-slate-50 p-5 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">বিপি/সিআইভি (BP ১২ / CIV ১৩ ডিজিট) <span class="text-rose-600">*</span></label>
+                        <input type="text" id="ng-add-bpciv" required maxlength="13" oninput="this.value=this.value.toUpperCase()" placeholder="BP9215000651 / CIV2015000651" class="w-full px-3 py-2 border border-slate-300 rounded-xl uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">পদবি (RANK) <span class="text-rose-600">*</span></label>
+                        <select id="ng-add-rank" required class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white">
+                            <option value="কনস্টেবল">কনস্টেবল</option>
+                            <option value="নায়েক">নায়েক</option>
+                            <option value="এটিএসআই">এটিএসআই</option>
+                            <option value="এএসআই (নিরস্ত্র)">এএসআই (নিরস্ত্র)</option>
+                            <option value="এএসআই (সশস্ত্র)">এএসআই (সশস্ত্র)</option>
+                            <option value="এসআই (নিরস্ত্র)">এসআই (নিরস্ত্র)</option>
+                            <option value="এসআই (সশস্ত্র)">এসআই (সশস্ত্র)</option>
+                            <option value="পরিদর্শক">পরিদর্শক</option>
+                            <option value="অফিস সহকারী">অফিস সহকারী</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ব্রাশ নং (সর্বোচ্চ ৪ ডিজিট)</label>
+                        <input type="text" id="ng-add-brush" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="যেমন: 412" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">নাম <span class="text-rose-600">*</span></label>
+                        <input type="text" id="ng-add-name" required placeholder="পূর্ণ নাম" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">জেন্ডার <span class="text-rose-600">*</span></label>
+                        <select id="ng-add-gender" required class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white">
+                            <option value="পুরুষ">পুরুষ</option>
+                            <option value="নারী">নারী</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">পুলিশে যোগদানের তারিখ (দিন/মাস/বছর) <span class="text-rose-600">*</span></label>
+                        <input type="date" id="ng-add-police-join" required class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">বর্তমান ইউনিট / কর্মস্থল <span class="text-rose-600">*</span></label>
+                        <select id="ng-add-unit" required class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">যোগদানের তারিখ (বান্দরবান) (দিন/মাস/বছর) <span class="text-rose-600">*</span></label>
+                        <input type="date" id="ng-add-joindate" required class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">মন্তব্য (Remark)</label>
+                        <input type="text" id="ng-add-remark" placeholder="মন্তব্য লিখুন..." class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">NGPIMS ডাটাবেইজে যুক্ত করুন</button>
+                    </div>
+                </form>
+
+                <!-- NGPIMS DB & RECYCLE TABLE -->
+                <div id="ngpims-table-wrap" class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="ng-search" oninput="ngCurrentPage=1; renderNgpimsDbTable()" placeholder="BP/CIV, নাম, ব্রাশ বা ইউনিট..." class="px-3 py-1.5 border border-slate-300 rounded-xl text-sm">
+                            <label class="text-xs font-bold text-slate-700">দেখান:</label>
+                            <select id="ng-page-size" onchange="ngCurrentPage=1; renderNgpimsDbTable()" class="px-2.5 py-1.5 border border-slate-300 rounded-xl text-sm bg-white font-bold">
+                                <option value="50">৫০</option>
+                                <option value="100">১০০</option>
+                                <option value="200">২০০</option>
+                                <option value="400">৪০০</option>
+                                <option value="500">৫০০</option>
+                                <option value="1000">১০০০</option>
+                                <option value="ALL">সকল</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="ng-page-info" class="text-xs font-bold text-slate-600"></span>
+                            <button onclick="prevNgPage()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-bold">পূর্ববর্তী</button>
+                            <button onclick="nextNgPage()" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">নেক্সট</button>
+                            <button onclick="printTableSection('ngpims-db-table', 'NGPIMS ডাটাবেইজ')" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs">প্রিন্ট</button>
+                            <button onclick="exportNgpimsAllToExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs">Excel</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table id="ngpims-db-table" class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 font-bold border-b">
+                                <tr>
+                                    <th class="p-3 border-r">SL</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('ngpims', 'bpCiv')">BP/CIV</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('ngpims', 'rank')">RANK</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('ngpims', 'brushNo')">BRASH NO</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('ngpims', 'name')">NAME</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('ngpims', 'gender')">জেন্ডার</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('ngpims', 'unit')">বর্তমান ইউনিট</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('ngpims', 'policeJoinDate')">পুলিশে যোগদান</th>
+                                    <th class="p-3 border-r sortable" onclick="sortTable('ngpims', 'joinDate')">Joining Date (Bandarban)</th>
+                                    <th class="p-3 border-r">Remark</th>
+                                    <th class="p-3">ইডিট / ডিলিট</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ngpims-db-tbody" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADMIN TAB 7: SYSTEM LOGS -->
+            <div id="adm-sec-logs" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-clock-rotate-left text-blue-700 mr-1"></i> সিস্টেম অডিট লগস</h3>
+                    <div class="flex gap-2">
+                        <input type="text" id="log-search" oninput="renderLogsTable()" placeholder="লগ খুঁজুন..." class="px-3 py-1.5 border border-slate-300 rounded-xl text-sm">
+                        <button onclick="printTableSection('logs-table', 'সিস্টেম লগস')" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs">প্রিন্ট</button>
+                        <button onclick="exportTableToExcel('logs-table', 'System_Logs')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs">Excel</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table id="logs-table" class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 font-bold border-b">
+                            <tr>
+                                <th class="p-3 border-r">ক্রমিক</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('logs', 'timestamp')">তারিখ ও সময়</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('logs', 'action')">কার্যক্রম</th>
+                                <th class="p-3 border-r sortable" onclick="sortTable('logs', 'actor')">ব্যবহারকারী</th>
+                                <th class="p-3">বিস্তারিত বিবরণ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-tbody" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODALS & POPUPS ==================== -->
+
+    <!-- 1. Login Modal -->
+    <div id="login-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-user-lock text-amber-400 mr-2"></i> ইউনিট চীফ / এডমিন লগইন</h3>
+                <button onclick="closeModal('login-modal')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">ইউজার আইডি</label>
+                    <input type="text" id="login-userid" required placeholder="ইউজার আইডি লিখুন" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">পাসওয়ার্ড</label>
+                    <input type="password" id="login-password" required placeholder="পাসওয়ার্ড লিখুন" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+                <div class="bg-blue-50 p-3 rounded-xl text-xs text-slate-600 space-y-1">
+                    <p><strong>ডেমো ইউনিট চীফ আইডি:</strong> <code class="text-blue-800 font-bold">BP8510000001</code> | পাসওয়ার্ড: <code class="text-blue-800 font-bold">12345</code></p>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold shadow">লগইন করুন</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Print Application Lookup Modal -->
+    <div id="print-lookup-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-amber-600 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-print mr-2"></i> ছুটির আবেদন প্রিন্ট করুন</h3>
+                <button onclick="closeModal('print-lookup-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">বিপি / সিআইভি নম্বর</label>
+                    <input type="text" id="print-bpciv-input" maxlength="13" oninput="handlePrintBpCivLookup(this)" placeholder="BP সহ ১২ ডিজিট বা CIV সহ ১৩ ডিজিট" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl uppercase font-bold">
+                    <p id="print-lookup-msg" class="text-xs text-slate-500 mt-1">নম্বর দিলে ঐ নম্বরের সকল আবেদনের তারিখ নিচে চলে আসবে।</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">আবেদনের তারিখ নির্বাচন করুন</label>
+                    <select id="print-app-date-select" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+                        <option value="">-- প্রথমে সঠিক BP/CIV লিখুন --</option>
+                    </select>
+                </div>
+                <button onclick="triggerOfficialApplicationPrint()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-print"></i> আবেদন প্রিন্ট করুন
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2B. "আপনার আবেদন" (My Applications Lookup Modal) -->
+    <div id="my-apps-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-800 to-indigo-900 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-folder-open mr-2"></i> আপনার ছুটির তারিখ পরিবর্তনের আবেদনসমূহ</h3>
+                <button onclick="closeModal('my-apps-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">আপনার বিপি / সিআইভি নম্বর লিখুন</label>
+                    <input type="text" id="my-apps-bpciv-input" maxlength="13" oninput="handleMyAppsLookup(this)" placeholder="BP সহ ১২ ডিজিট অথবা CIV সহ ১৩ ডিজিট লিখুন..." class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl uppercase font-bold focus:ring-2 focus:ring-blue-600 outline-none">
+                    <p id="my-apps-helper" class="text-xs text-slate-500 mt-1">শুরুতে BP হলে ১২ ডিজিট এবং CIV হলে ১৩ ডিজিট দেওয়ার সাথে সাথে ডাটাবেইজ থেকে আপনার সকল আবেদন দেখাবে।</p>
+                </div>
+                <div id="my-apps-results" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. All Notices Modal -->
+    <div id="all-notices-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-indigo-900 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-bullhorn mr-2"></i> সকল নোটিশ বোর্ড</h3>
+                <button onclick="closeModal('all-notices-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="all-notices-list" class="p-5 overflow-y-auto space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- 4. Duplicate Application Popup Modal -->
+    <div id="duplicate-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border-2 border-rose-500">
+            <div class="bg-rose-600 text-white px-5 py-3.5 flex justify-between items-center">
+                <h3 class="text-base font-bold"><i class="fa-solid fa-triangle-exclamation mr-2"></i> ইতিপূর্বে আবেদন দাখিল করা হয়েছে!</h3>
+                <button onclick="closeModal('duplicate-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-sm">
+                <p class="text-rose-700 font-semibold">একই বিপি/সিআইভি এবং ছুটি মঞ্জুরের স্মারক নং দিয়ে ইতিপূর্বে আবেদন ডাটাবেইজে সংরক্ষিত রয়েছে। নতুনভাবে আবেদন দাখিল করা যাবে না।</p>
+                <div id="duplicate-details" class="bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-1.5 text-slate-800"></div>
+                <button onclick="closeModal('duplicate-modal')" class="w-full py-2 rounded-xl bg-slate-800 text-white font-bold mt-2">ঠিক আছে</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Application View Modal (For Unit Chief & Admin) -->
+    <div id="app-view-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-blue-900 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-file-lines mr-2"></i> আবেদনের বিস্তারিত বিবরণ</h3>
+                <button onclick="closeModal('app-view-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="app-view-body" class="p-5 overflow-y-auto text-sm space-y-3"></div>
+            <div id="app-view-footer" class="p-4 bg-slate-50 border-t flex justify-end gap-2"></div>
+        </div>
+    </div>
+
+    <!-- 6. Admin Approve Time Modal -->
+    <div id="admin-approve-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-circle-check mr-2"></i> আবেদন অনুমোদন (Admin)</h3>
+                <button onclick="closeModal('admin-approve-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <input type="hidden" id="adm-approve-app-id">
+                <p class="text-xs text-slate-600">অনুমোদনের তারিখ অটোমেটিক আজকের তারিখ যুক্ত হবে। অনুগ্রহ করে সময়/ছুটি শুরুর সময় নির্বাচন করুন:</p>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">সময় নির্বাচন করুন <span class="text-rose-600">*</span></label>
+                    <input type="time" id="adm-approve-time" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">সংশোধিত ছুটি শুরুর তারিখ নিশ্চিত করুন</label>
+                    <input type="date" id="adm-approve-startdate" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl">
+                </div>
+                <button onclick="confirmAdminApprove()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">এপ্রুভ নিশ্চিত করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Admin Edit Application Modal -->
+    <div id="admin-edit-app-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-pen-to-square mr-2"></i> আবেদন তথ্য ইডিট (Admin)</h3>
+                <button onclick="closeModal('admin-edit-app-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-sm">
+                <input type="hidden" id="edit-app-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold mb-1">ব্রাশ নং</label>
+                        <input type="text" id="edit-app-brush" maxlength="4" class="w-full px-3 py-2 border rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">বর্তমান কর্মস্থল</label>
+                        <select id="edit-app-workplace" class="w-full px-3 py-2 border rounded-xl bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">ছুটির ধরণ</label>
+                        <select id="edit-app-leavetype" class="w-full px-3 py-2 border rounded-xl bg-white">
+                            <option value="অর্জিত ছুটি">অর্জিত ছুটি</option>
+                            <option value="নৈমিত্তিক ছুটি">নৈমিত্তিক ছুটি</option>
+                            <option value="আরআরএল ছুটি">আরআরএল ছুটি</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">ছুটির পরিমাণ</label>
+                        <input type="number" id="edit-app-days" min="1" max="28" class="w-full px-3 py-2 border rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">স্মারক নং</label>
+                        <input type="text" id="edit-app-memo" maxlength="4" class="w-full px-3 py-2 border rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">সংশোধিত ছুটি শুরুর তারিখ</label>
+                        <input type="date" id="edit-app-revdate" class="w-full px-3 py-2 border rounded-xl">
+                    </div>
+                </div>
+                <button onclick="saveAdminAppEdit()" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-bold mt-2">আপডেট সেইভ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. NGPIMS Edit Unit & Remark Modal -->
+    <div id="ngpims-edit-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-blue-800 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-pen-to-square mr-2"></i> NGPIMS তথ্য আপডেট</h3>
+                <button onclick="closeModal('ngpims-edit-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <input type="hidden" id="ng-edit-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">সদস্যের তথ্য</label>
+                    <input type="text" id="ng-edit-info" readonly class="w-full px-3 py-2 border rounded-xl bg-slate-100 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">বর্তমান ইউনিট / কর্মস্থল নির্বাচন করুন <span class="text-rose-600">*</span></label>
+                    <select id="ng-edit-unit" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">পদবি (RANK)</label>
+                        <select id="ng-edit-rank" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm">
+                            <option value="কনস্টেবল">কনস্টেবল</option>
+                            <option value="নায়েক">নায়েক</option>
+                            <option value="এটিএসআই">এটিএসআই</option>
+                            <option value="এএসআই (নিরস্ত্র)">এএসআই (নিরস্ত্র)</option>
+                            <option value="এএসআই (সশস্ত্র)">এএসআই (সশস্ত্র)</option>
+                            <option value="এসআই (নিরস্ত্র)">এসআই (নিরস্ত্র)</option>
+                            <option value="এসআই (সশস্ত্র)">এসআই (সশস্ত্র)</option>
+                            <option value="পরিদর্শক">পরিদর্শক</option>
+                            <option value="অফিস সহকারী">অফিস সহকারী</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ব্রাশ নং</label>
+                        <input type="text" id="ng-edit-brush" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">মন্তব্য (Remark)</label>
+                    <input type="text" id="ng-edit-remark" placeholder="মন্তব্য লিখুন..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <button type="button" onclick="saveNgpimsUnitEdit()" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold mt-2">আপডেট সংরক্ষণ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. Unit Chief ID Edit Modal -->
+    <div id="uc-edit-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-user-pen mr-2"></i> ইউনিট চীফ আইডি ইডিট</h3>
+                <button onclick="closeModal('uc-edit-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-sm">
+                <input type="hidden" id="uc-edit-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ইউনিটের নাম (লক করা)</label>
+                    <input type="text" id="uc-edit-unit" readonly class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-not-allowed">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">পদমর্যাদা <span class="text-rose-600">*</span></label>
+                    <select id="uc-edit-designation" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white">
+                        <option value="অতিরিক্ত পুলিশ সুপার">অতিরিক্ত পুলিশ সুপার</option>
+                        <option value="সহকারী পুলিশ সুপার">সহকারী পুলিশ সুপার</option>
+                        <option value="ডিআইও-১">ডিআইও-১</option>
+                        <option value="অফিসার ইনচার্জ">অফিসার ইনচার্জ</option>
+                        <option value="আরওআই">আরওআই</option>
+                        <option value="আরআই">আরআই</option>
+                        <option value="ইনচার্জ">ইনচার্জ</option>
+                        <option value="আরও-১">আরও-১</option>
+                        <option value="কোর্ট পুলিশ পরিদর্শক">কোর্ট পুলিশ পরিদর্শক</option>
+                        <option value="আবাসিক মেডিকেল অফিসার">আবাসিক মেডিকেল অফিসার</option>
+                        <option value="প্রধান সহকারী">প্রধান সহকারী</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ইউজার আইডি (BP ১২ / CIV ১৩ ডিজিট) <span class="text-rose-600">*</span></label>
+                    <input type="text" id="uc-edit-userid" maxlength="13" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" class="w-full px-3 py-2 border border-slate-300 rounded-xl uppercase">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">নাম (বাংলায়) <span class="text-rose-600">*</span></label>
+                    <input type="text" id="uc-edit-officer" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">পাসওয়ার্ড <span class="text-rose-600">*</span></label>
+                    <input type="text" id="uc-edit-pass" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+                </div>
+                <button onclick="saveUnitChiefEdit()" class="w-full py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold mt-2">আপডেট সংরক্ষণ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HIDDEN PRINT AREA (OFFICIAL A4 APPLICATION & TABLES) ==================== -->
+    <div id="print-area" class="hidden"></div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 text-center py-4 text-xs mt-10 no-print">
+        <p>© বান্দরবান পার্বত্য জেলা পুলিশ | অনলাইন ছুটির তারিখ পরিবর্তন পোর্টাল | Dev By T261</p>
+    </footer>
+
+    <!-- ==================== COMPLETE APPLICATION JAVASCRIPT ==================== -->
+    <script>
+        // ==================== 1. CONSTANTS & WORKPLACE LIST ====================
+        const WORKPLACES = [
+            "সদর থানা", "রুমা থানা", "রোয়াংছড়ি থানা", "নাইক্ষংছড়ি থানা", "আলীকদম থানা", "থানচি থানা", "লামা থানা",
+            "ঘুমধুম তদন্ত কেন্দ্র", "বাইশারী তদন্ত কেন্দ্র", "টংকাবতি তদন্ত কেন্দ্র",
+            "সদর ফাঁড়ি", "বাইশারী ফাঁড়ি", "কেয়াজুপাড়া ফাঁড়ি", "গজালিয়া ফাঁড়ি", "সোনাইছড়ি ফাঁড়ি", "ফাইতং ফাঁড়ি", "রাজবিল্লা ফাঁড়ি",
+            "ডিবি", "ডিএসবি", "সদর কোর্ট", "লামা কোর্ট", "সদর ট্রাফিক", "লামা ট্রাফিক", "আলীকদম ট্রাফিক", "নাইক্ষ্যংছড়ি ট্রাফিক",
+            "পুলিশ সুপারের কার্যালয়", "পুলিশ লাইন", "এমটি", "পুলিশ কন্ট্রোল রুম", "ডিপার্টমেন্টাল স্টোর", "অস্ত্রাগার", "রেশন স্টোর",
+            "ব্যান্ড গ্রুপ", "রিজার্ভ অফিস", "সদর সার্কেল অফিস", "লামা সার্কেল অফিস", "রুমা সার্কেল অফিস", "আরআই অফিস", "মেজর অফিস",
+            "চিম্বুক ক্যাম্প", "মেঘলা ক্যাম্প", "মিলনছড়ি ক্যাম্প", "হানসামপাড়া ক্যাম্প", "বেতছড়া ক্যাম্প", "তারাছামূখ ক্যাম্প",
+            "তালুকদারপাড়া ক্যাম্প", "মুরংবাজার ক্যাম্প", "কৈক্ষ্যংঝিরি ক্যাম্প", "কুমারী ক্যাম্প", "আজিজনগর ক্যাম্প", "আলীক্ষ্যং ক্যাম্প", "২৬-কিলো ক্যাম্প",
+            "রেইচা চেকপোষ্ট", "ডুলুপাড়া চেকপোষ্ট", "ইয়াংছা চেকপোষ্ট", "রুমা এসবি গার্ড", "রোয়াংছড়ি এসবি গার্ড", "বেতার বেইজ"
+        ];
+
+        const BRUSH_REQUIRED_RANKS = ["কনস্টেবল", "নায়েক", "এটিএসআই", "এএসআই (সশস্ত্র)", "এসআই (সশস্ত্র)"];
+
+        const ADMIN_ACCOUNTS = [
+            { id: "BP9920229921", password: "t12345", name: "সুপার এডমিন", unit: "পুলিশ সুপারের কার্যালয়", role: "admin" },
+            { id: "BP9818205255", password: "RAsh#@557", name: "রাসেল চৌধুরী", unit: "রিজার্ভ অফিস", role: "admin" }
+        ];
+
+        // ==================== 2. BANGLA NUMBER & DATE HELPERS ====================
+        function toBanglaDigits(str) {
+            if (str === null || str === undefined) return "";
+            const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+            return String(str).replace(/[0-9]/g, d => bn[d]);
+        }
+
+        function formatDateDMY(isoDate) {
+            if (!isoDate) return "";
+            if (isoDate.includes("/")) return isoDate;
+            const parts = isoDate.split("-");
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getCurrentDateTimeBn() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            let hours = now.getHours();
+            const mins = String(now.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+            return `${dd}/${mm}/${yyyy} ${String(hours).padStart(2, '0')}:${mins} ${ampm}`;
+        }
+
+        function numberToBanglaWords(num) {
+            const words = {
+                1: "এক", 2: "দুই", 3: "তিন", 4: "চার", 5: "পাঁচ", 6: "ছয়", 7: "সাত", 8: "আট", 9: "নয়", 10: "দশ",
+                11: "এগারো", 12: "বারো", 13: "তেরো", 14: "চৌদ্দ", 15: "পনেরো", 16: "ষোল", 17: "সতেরো", 18: "আঠারো", 19: "উনিশ", 20: "বিশ",
+                21: "একুশ", 22: "বাইশ", 23: "তেইশ", 24: "চব্বিশ", 25: "পঁচিশ", 26: "ছাব্বিশ", 27: "সাতাশ", 28: "আটাশ"
+            };
+            return words[parseInt(num)] || String(num);
+        }
+
+        // ==================== 3. STATE & DEMO DATA INITIALIZATION (650 NGPIMS RECORDS) ====================
+        let appState = {
+            ngpims: [],
+            applications: [],
+            notices: [],
+            unitChiefs: [],
+            chats: [],
+            logs: []
+        };
+
+        let currentUser = null;
+        let currentSlideIndex = 0;
+        let slideInterval = null;
+        let sortState = {};
+
+        // Pagination & Subtab States
+        let ucMainTab = 'apps';
+        let ucSubTab = 'pending';
+        let admMainTab = 'applications';
+        let admAppSub = 'pending';
+        let admChatSub = 'chat';
+        let admNoticeSub = 'add';
+        let admUcSub = 'add';
+        let ngSubTab = 'db';
+        let ngCurrentPage = 1;
+
+        function generate650DemoNgpims() {
+            const firstNames = ["মোঃ আব্দুল", "কাজী আনোয়ার", "মোঃ সাইফুল", "মোঃ কামরুল", "মোঃ জাহিদুল", "মোঃ তানভীর", "সুমন", "প্রদীপ", "মোঃ রফিকুল", "মোঃ শফিকুল", "মোঃ মিজানুর", "মোঃ নাজমুল", "মোঃ আরিফুল", "মোঃ মাহবুবুর", "মোঃ দেলোয়ার", "মোঃ জাকির", "মোঃ হাসান", "মোঃ ইমরান", "মোঃ তারিকুল", "মোঃ শাহীন", "উষাচিং", "মংচিং", "নুপ্রু", "মোঃ ফারুক", "মোঃ সোহেল", "শারমিন", "ফাতেমা", "নুসরাত"];
+            const lastNames = ["হোসেন", "ইসলাম", "রহমান", "আহমেদ", "করিম", "চৌধুরী", "বড়ুয়া", "মারমা", "ত্রিপুরা", "তঞ্চঙ্গ্যা", "উদ্দিন", "আলম", "হক", "সরকার", "তালুকদার", "মজুমদার", "ভূঁইয়া", "আক্তার", "সুলতানা"];
+            const ranks = ["কনস্টেবল", "কনস্টেবল", "কনস্টেবল", "নায়েক", "এটিএসআই", "এএসআই (নিরস্ত্র)", "এএসআই (সশস্ত্র)", "এসআই (নিরস্ত্র)", "এসআই (সশস্ত্র)", "অফিস সহকারী"];
+
+            const list = [];
+            list.push({
+                id: "NG-1",
+                bpCiv: "BP9215123456",
+                rank: "নায়েক",
+                brushNo: "355",
+                name: "কাজী আনোয়ার হোসেন",
+                gender: "পুরুষ",
+                unit: "পুলিশ লাইন",
+                policeJoinDate: "15/06/2015",
+                joinDate: "12/03/2022",
+                remark: "নিয়মিত",
+                deleted: false
+            });
+            list.push({
+                id: "NG-2",
+                bpCiv: "CIV2016123456",
+                rank: "অফিস সহকারী",
+                brushNo: "",
+                name: "মোঃ কামরুল হাসান",
+                gender: "পুরুষ",
+                unit: "পুলিশ সুপারের কার্যালয়",
+                policeJoinDate: "10/01/2016",
+                joinDate: "05/08/2021",
+                remark: "সিভিল স্টাফ",
+                deleted: false
+            });
+
+            for (let i = 3; i <= 650; i++) {
+                const isCiv = (i % 15 === 0);
+                const rank = isCiv ? "অফিস সহকারী" : ranks[i % ranks.length];
+                const isFemale = (i % 8 === 0);
+                const fn = isFemale ? firstNames[25 + (i % 3)] : firstNames[i % 25];
+                const ln = isFemale ? lastNames[17 + (i % 2)] : lastNames[i % 17];
+                const unit = WORKPLACES[i % WORKPLACES.length];
+                const brush = BRUSH_REQUIRED_RANKS.includes(rank) ? String(100 + (i % 899)) : "";
+
+                let bpCiv = "";
+                if (isCiv) {
+                    bpCiv = "CIV" + String(2010000000 + i).padStart(10, "0");
+                } else {
+                    bpCiv = "BP" + String(9000000000 + i).padStart(10, "0");
+                }
+
+                const pDay = String((i % 28) + 1).padStart(2, "0");
+                const pMonth = String((i % 12) + 1).padStart(2, "0");
+                const pYear = 2010 + (i % 10);
+
+                const day = String((i % 28) + 1).padStart(2, "0");
+                const month = String((i % 12) + 1).padStart(2, "0");
+                const year = 2020 + (i % 6);
+
+                list.push({
+                    id: "NG-" + i,
+                    bpCiv: bpCiv,
+                    rank: rank,
+                    brushNo: brush,
+                    name: `${fn} ${ln}`,
+                    gender: isFemale ? "নারী" : "পুরুষ",
+                    unit: unit,
+                    policeJoinDate: `${pDay}/${pMonth}/${pYear}`,
+                    joinDate: `${day}/${month}/${year}`,
+                    remark: "সক্রিয়",
+                    deleted: false
+                });
+            }
+            return list;
+        }
+
+        function initAppData() {
+            const saved = localStorage.getItem("bdp_leave_portal_v1");
+            if (saved) {
+                try {
+                    appState = JSON.parse(saved);
+                    appState.unitChiefs = (appState.unitChiefs || []).filter(u => u.userId !== "BP9818205255");
+                    return;
+                } catch (e) {
+                    console.error("Storage parse error", e);
+                }
+            }
+
+            appState.ngpims = generate650DemoNgpims();
+
+            appState.notices = [
+                {
+                    id: "NOT-1",
+                    title: "জরুরি বিজ্ঞপ্তি: অনলাইনে ছুটির তারিখ পরিবর্তন আবেদন প্রসঙ্গে",
+                    body: "বান্দরবান পার্বত্য জেলায় কর্মরত সকল পুলিশ সদস্য ও সিভিল স্টাফদের অবগতির জন্য জানানো যাচ্ছে যে, মঞ্জুরীকৃত ছুটির তারিখ পরিবর্তনের আবেদন এখন থেকে অত্র পোর্টালের মাধ্যমে অনলাইনে দাখিল করতে হবে।",
+                    startDate: "2026-11-01",
+                    endDate: "2026-12-31",
+                    status: "চলমান",
+                    createdAt: getCurrentDateTimeBn(),
+                    deleted: false
+                },
+                {
+                    id: "NOT-2",
+                    title: "ইউনিট ইনচার্জগণের প্রতি নির্দেশনা",
+                    body: "সংশ্লিষ্ট ইউনিট প্রধানগণ প্রতিদিন নিয়মিত ইউনিট চীফ আইডিতে লগইন করে অধীনস্থ সদস্যদের ছুটির তারিখ পরিবর্তনের আবেদনসমূহ যাচাইপূর্বক অগ্রগামী করবেন।",
+                    startDate: "2026-11-05",
+                    endDate: "2026-12-31",
+                    status: "চলমান",
+                    createdAt: getCurrentDateTimeBn(),
+                    deleted: false
+                }
+            ];
+
+            appState.unitChiefs = [
+                { id: "UC-1", unit: "পুলিশ লাইন", designation: "আরআই", userId: "BP8510000001", password: "12345", officerName: "মোঃ শফিকুল ইসলাম (আরআই)", active: true, deleted: false },
+                { id: "UC-2", unit: "সদর থানা", designation: "অফিসার ইনচার্জ", userId: "BP8410000002", password: "12345", officerName: "মোঃ মাসুদ পারভেজ (ওসি)", active: true, deleted: false },
+                { id: "UC-3", unit: "রিজার্ভ অফিস", designation: "আরওআই", userId: "BP8310000003", password: "12345", officerName: "মোঃ জহিরুল হক (আরওআই)", active: true, deleted: false },
+                { id: "UC-4", unit: "লামা থানা", designation: "অফিসার ইনচার্জ", userId: "BP8610000004", password: "12345", officerName: "মোঃ তোফাজ্জল হোসেন (ওসি)", active: true, deleted: false }
+            ];
+
+            appState.applications = [
+                {
+                    id: "APP-1001",
+                    bpCiv: "BP9215123456",
+                    rank: "নায়েক",
+                    brushNo: "355",
+                    name: "কাজী আনোয়ার হোসেন",
+                    workplace: "পুলিশ লাইন",
+                    leaveType: "অর্জিত ছুটি",
+                    leaveDays: "15",
+                    sanctionOffice: "রিজার্ভ অফিস",
+                    memoNo: "1125",
+                    memoDate: "10/11/2026",
+                    prevStartDate: "15/11/2026",
+                    notGoingReason: "সরকারি ডিউটিতে",
+                    revisedStartDate: "25/11/2026",
+                    laterReason: "পারিবারিক কারণে",
+                    submittedAt: "18/11/2026 10:30 AM",
+                    status: "পেন্ডিং (ইউনিট অনুমোদনের অপেক্ষায়)",
+                    ucApprovedBy: "",
+                    ucApprovedAt: "",
+                    adminApprovedAt: "",
+                    deleted: false
+                }
+            ];
+
+            appState.chats = [
+                {
+                    id: "CHAT-1",
+                    senderId: "BP9818205255",
+                    senderName: "রাসেল চৌধুরী (এডমিন)",
+                    senderUnit: "রিজার্ভ অফিস",
+                    message: "সকল ইউনিট ইনচার্জগণকে পেন্ডিং আবেদনসমূহ দ্রুত যাচাই করার জন্য অনুরোধ করা হলো।",
+                    timestamp: getCurrentDateTimeBn(),
+                    deleted: false
+                }
+            ];
+
+            appState.logs = [
+                {
+                    id: "LOG-1",
+                    timestamp: getCurrentDateTimeBn(),
+                    action: "সিস্টেম চালু",
+                    actor: "System",
+                    details: "৬৫০টি NGPIMS ডেমো ডাটা সহ সিস্টেম ইনিশিয়ালাইজ করা হয়েছে।"
+                }
+            ];
+
+            saveState();
+        }
+
+        function saveState() {
+            localStorage.setItem("bdp_leave_portal_v1", JSON.stringify(appState));
+        }
+
+        function resetDemoDataConfirm() {
+            localStorage.removeItem("bdp_leave_portal_v1");
+            initAppData();
+            showToast("ডিফল্ট ডেমো ডাটা পুনরায় লোড করা হয়েছে!", "success");
+            refreshAllViews();
+        }
+
+        function addSystemLog(action, details) {
+            const actor = currentUser ? `${currentUser.name} (${currentUser.id})` : "সাধারণ ব্যবহারকারী";
+            appState.logs.unshift({
+                id: "LOG-" + Date.now(),
+                timestamp: getCurrentDateTimeBn(),
+                action: action,
+                actor: actor,
+                details: details
+            });
+            saveState();
+        }
+
+        // ==================== 4. TOAST & MODAL CONTROLS ====================
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const colors = {
+                success: "bg-emerald-600 text-white border-emerald-800",
+                error: "bg-rose-600 text-white border-rose-800",
+                warning: "bg-amber-600 text-white border-amber-800",
+                info: "bg-blue-700 text-white border-blue-900"
+            };
+            const div = document.createElement("div");
+            div.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border-l-4 text-sm font-semibold flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+            div.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>`;
+            container.appendChild(div);
+            setTimeout(() => div.remove(), 4500);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove("hidden");
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add("hidden");
+        }
+
+        // ==================== 5. VIEW ROUTING & NAVIGATION ====================
+        function showMainView(viewName) {
+            ["view-home", "view-apply", "view-unit-chief", "view-admin"].forEach(id => {
+                document.getElementById(id).classList.add("hidden");
+            });
+            document.getElementById("view-" + viewName).classList.remove("hidden");
+
+            if (viewName === "home") {
+                renderNoticeSlider();
+                renderHomePendingTable();
+            } else if (viewName === "apply") {
+                populateApplicationDropdowns();
+            } else if (viewName === "unit-chief") {
+                renderUcDashboard();
+            } else if (viewName === "admin") {
+                renderAdminDashboard();
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function goToDashboard() {
+            if (!currentUser) {
+                openLoginModal();
+                return;
+            }
+            if (currentUser.role === "admin") {
+                showMainView("admin");
+            } else {
+                showMainView("unit-chief");
+            }
+        }
+
+        // ==================== 6. NOTICE SLIDER & ALL NOTICES MODAL ====================
+        function renderNoticeSlider() {
+            const activeNotices = appState.notices.filter(n => !n.deleted && n.status === "চলমান");
+            document.getElementById("active-notice-badge").textContent = toBanglaDigits(activeNotices.length);
+
+            const sliderBox = document.getElementById("notice-slider-content");
+            const counter = document.getElementById("slide-counter");
+
+            if (activeNotices.length === 0) {
+                counter.textContent = "০ / ০";
+                sliderBox.innerHTML = `<div class="text-center text-slate-500 py-4">বর্তমানে কোনো চলমান নোটিশ নেই।</div>`;
+                return;
+            }
+
+            if (currentSlideIndex >= activeNotices.length) currentSlideIndex = 0;
+            const notice = activeNotices[currentSlideIndex];
+            counter.textContent = `${toBanglaDigits(currentSlideIndex + 1)} / ${toBanglaDigits(activeNotices.length)}`;
+
+            const dateRangeHtml = (notice.startDate || notice.endDate)
+                ? `<span class="text-xs text-slate-600"><i class="fa-solid fa-calendar-days mr-1 text-blue-600"></i>মেয়াদ: ${formatDateDMY(notice.startDate)} হতে ${formatDateDMY(notice.endDate)}</span>`
+                : `<span class="text-xs text-slate-500"><i class="fa-regular fa-clock mr-1"></i>প্রকাশ: ${notice.createdAt}</span>`;
+
+            sliderBox.innerHTML = `
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">চলমান নোটিশ</span>
+                        ${dateRangeHtml}
+                    </div>
+                    <h3 class="text-lg sm:text-xl font-bold text-blue-950">${notice.title}</h3>
+                    <p class="text-sm sm:text-base text-slate-700 leading-relaxed">${notice.body}</p>
+                </div>
+            `;
+        }
+
+        function nextSlide() {
+            const activeNotices = appState.notices.filter(n => !n.deleted && n.status === "চলমান");
+            if (activeNotices.length === 0) return;
+            currentSlideIndex = (currentSlideIndex + 1) % activeNotices.length;
+            renderNoticeSlider();
+        }
+
+        function prevSlide() {
+            const activeNotices = appState.notices.filter(n => !n.deleted && n.status === "চলমান");
+            if (activeNotices.length === 0) return;
+            currentSlideIndex = (currentSlideIndex - 1 + activeNotices.length) % activeNotices.length;
+            renderNoticeSlider();
+        }
+
+        function openAllNoticesModal() {
+            const allNotices = appState.notices.filter(n => !n.deleted);
+            const listEl = document.getElementById("all-notices-list");
+            if (allNotices.length === 0) {
+                listEl.innerHTML = `<p class="text-center text-slate-500 py-6">কোনো নোটিশ পাওয়া যায়নি।</p>`;
+            } else {
+                listEl.innerHTML = allNotices.map((n, idx) => `
+                    <div class="p-4 rounded-xl border ${n.status === 'চলমান' ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-slate-50'}">
+                        <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
+                            <span class="font-bold text-blue-950">${toBanglaDigits(idx + 1)}. ${n.title}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${n.status === 'চলমান' ? 'bg-emerald-600 text-white' : 'bg-slate-500 text-white'}">${n.status}</span>
+                        </div>
+                        <p class="text-sm text-slate-700 mb-2">${n.body}</p>
+                        <div class="flex flex-wrap gap-3 text-xs text-slate-500">
+                            ${n.startDate ? `<span>শুরু: ${formatDateDMY(n.startDate)}</span>` : ''}
+                            ${n.endDate ? `<span>শেষ: ${formatDateDMY(n.endDate)}</span>` : ''}
+                            <span>প্রকাশিত: ${n.createdAt}</span>
+                        </div>
+                    </div>
+                `).join("");
+            }
+            openModal("all-notices-modal");
+        }
+
+        // ==================== 7. HOME PENDING TABLE ====================
+        function renderHomePendingTable() {
+            const search = (document.getElementById("home-pending-search").value || "").toLowerCase();
+            let list = appState.applications.filter(a => !a.deleted && !a.status.includes("সাকসেসফুল") && !a.status.includes("রিজেক্ট"));
+
+            if (search) {
+                list = list.filter(a =>
+                    a.bpCiv.toLowerCase().includes(search) ||
+                    a.name.toLowerCase().includes(search) ||
+                    a.workplace.toLowerCase().includes(search) ||
+                    a.rank.toLowerCase().includes(search)
+                );
+            }
+
+            const tbody = document.getElementById("home-pending-tbody");
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500">কোনো পেন্ডিং আবেদন পাওয়া যায়নি।</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((a, idx) => {
+                const badgeClass = a.status.includes("এডমিন")
+                    ? "bg-blue-100 text-blue-800 border-blue-300"
+                    : "bg-amber-100 text-amber-800 border-amber-300";
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 border-r font-bold">${toBanglaDigits(idx + 1)}</td>
+                        <td class="p-3 border-r font-bold text-blue-900">${a.bpCiv}</td>
+                        <td class="p-3 border-r">${a.rank}${a.brushNo ? ' / ' + toBanglaDigits(a.brushNo) : ''}</td>
+                        <td class="p-3 border-r font-semibold">${a.name}</td>
+                        <td class="p-3 border-r">${a.workplace}</td>
+                        <td class="p-3 border-r">${a.leaveType} (${toBanglaDigits(a.leaveDays)} দিন)</td>
+                        <td class="p-3 border-r font-semibold text-emerald-700">${a.revisedStartDate}</td>
+                        <td class="p-3 border-r text-xs">${a.submittedAt}</td>
+                        <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold border ${badgeClass}">${a.status}</span></td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // ==================== 8. APPLICATION FORM LOGIC ====================
+        function populateApplicationDropdowns() {
+            const wpSelect = document.getElementById("app-workplace");
+            if (wpSelect.options.length <= 1) {
+                WORKPLACES.forEach(wp => {
+                    const opt = document.createElement("option");
+                    opt.value = wp;
+                    opt.textContent = wp;
+                    wpSelect.appendChild(opt);
+                });
+            }
+
+            const daysSelect = document.getElementById("app-leave-days");
+            if (daysSelect.options.length <= 1) {
+                for (let d = 1; d <= 28; d++) {
+                    const opt = document.createElement("option");
+                    opt.value = d;
+                    opt.textContent = `${toBanglaDigits(d)} দিন`;
+                    daysSelect.appendChild(opt);
+                }
+            }
+        }
+
+        function handleBpCivInput(input) {
+            input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+            const val = input.value;
+            const rankEl = document.getElementById("app-rank");
+            const nameEl = document.getElementById("app-name");
+            const brushEl = document.getElementById("app-brush");
+            const wpEl = document.getElementById("app-workplace");
+            const statusBox = document.getElementById("ngpims-fetch-status");
+            const brushContainer = document.getElementById("brush-no-container");
+
+            const isValidBP = /^BP\d{10}$/.test(val); // BP + 10 digits = 12 chars
+            const isValidCIV = /^CIV\d{10}$/.test(val); // CIV + 10 digits = 13 chars
+
+            if (isValidBP || isValidCIV) {
+                const record = appState.ngpims.find(r => !r.deleted && r.bpCiv === val);
+                if (record) {
+                    rankEl.value = record.rank;
+                    nameEl.value = record.name;
+                    wpEl.value = WORKPLACES.includes(record.unit) ? record.unit : "";
+
+                    if (isValidBP && BRUSH_REQUIRED_RANKS.includes(record.rank)) {
+                        brushContainer.classList.remove("hidden");
+                        brushEl.required = true;
+                        brushEl.value = record.brushNo || "";
+                    } else if (isValidCIV) {
+                        brushContainer.classList.add("hidden");
+                        brushEl.required = false;
+                        brushEl.value = "";
+                    } else {
+                        brushContainer.classList.remove("hidden");
+                        brushEl.required = false;
+                        brushEl.value = record.brushNo || "";
+                    }
+
+                    statusBox.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> NGPIMS ডাটাবেইজ হতে তথ্য পাওয়া গেছে: ${record.name} (${record.rank})। ব্রাশ নং ও কর্মস্থল প্রয়োজনে পরিবর্তন করতে পারবেন।</span>`;
+                } else {
+                    rankEl.value = "";
+                    nameEl.value = "";
+                    brushEl.value = "";
+                    statusBox.innerHTML = `<span class="text-rose-600 font-bold"><i class="fa-solid fa-circle-xmark mr-1"></i> NGPIMS ডাটাবেইজে এই ${val} নম্বরটি পাওয়া যায়নি! এডমিনের সাথে যোগাযোগ করুন।</span>`;
+                }
+            } else {
+                rankEl.value = "";
+                nameEl.value = "";
+                brushEl.value = "";
+                brushContainer.classList.remove("hidden");
+                statusBox.innerHTML = `<i class="fa-solid fa-database text-blue-600 mr-1"></i> শুরুতে BP হলে BP সহ মোট ১২ ডিজিট এবং CIV হলে CIV সহ মোট ১৩ ডিজিট লিখুন।`;
+            }
+        }
+
+        function toggleCustomInput(selectId, wrapperId) {
+            const val = document.getElementById(selectId).value;
+            const wrap = document.getElementById(wrapperId);
+            if (val === "অন্যান্য") {
+                wrap.classList.remove("hidden");
+            } else {
+                wrap.classList.add("hidden");
+            }
+        }
+
+        function resetApplicationForm() {
+            document.getElementById("app-rank").value = "";
+            document.getElementById("app-name").value = "";
+            document.getElementById("app-not-going-other-wrap").classList.add("hidden");
+            document.getElementById("app-later-other-wrap").classList.add("hidden");
+            document.getElementById("brush-no-container").classList.remove("hidden");
+        }
+
+        function submitLeaveApplication(e) {
+            e.preventDefault();
+            const bpCiv = document.getElementById("app-bpciv").value.trim().toUpperCase();
+            const isValidBP = /^BP\d{10}$/.test(bpCiv);
+            const isValidCIV = /^CIV\d{10}$/.test(bpCiv);
+
+            if (!isValidBP && !isValidCIV) {
+                showToast("সঠিক ফরমেটে BP (১২ ডিজিট) অথবা CIV (১৩ ডিজিট) দিন!", "error");
+                return;
+            }
+
+            const rank = document.getElementById("app-rank").value.trim();
+            const name = document.getElementById("app-name").value.trim();
+            if (!rank || !name) {
+                showToast("NGPIMS ডাটাবেইজ হতে নাম ও পদবি লোড হয়নি। সঠিক BP/CIV দিন!", "error");
+                return;
+            }
+
+            const brushNo = document.getElementById("app-brush").value.trim();
+            if (isValidBP && BRUSH_REQUIRED_RANKS.includes(rank) && !brushNo) {
+                showToast(`${rank} পদবির জন্য ব্রাশ নং অবশ্যই দিতে হবে (সর্বোচ্চ ৪ ডিজিট)!`, "error");
+                return;
+            }
+
+            const workplace = document.getElementById("app-workplace").value;
+            const leaveType = document.getElementById("app-leave-type").value;
+            const leaveDays = document.getElementById("app-leave-days").value;
+            const sanctionOffice = document.getElementById("app-sanction-office").value;
+            const memoNo = document.getElementById("app-memo-no").value.trim();
+            const memoDateRaw = document.getElementById("app-memo-date").value;
+            const prevStartRaw = document.getElementById("app-prev-start-date").value;
+            const revStartRaw = document.getElementById("app-revised-start-date").value;
+
+            let notGoingReason = document.getElementById("app-not-going-reason").value;
+            if (notGoingReason === "অন্যান্য") {
+                notGoingReason = document.getElementById("app-not-going-other").value.trim();
+            }
+
+            let laterReason = document.getElementById("app-later-reason").value;
+            if (laterReason === "অন্যান্য") {
+                laterReason = document.getElementById("app-later-other").value.trim();
+            }
+
+            if (!workplace || !leaveType || !leaveDays || !sanctionOffice || !memoNo || !memoDateRaw || !prevStartRaw || !revStartRaw || !notGoingReason || !laterReason) {
+                showToast("কোনো ফিল্ড খালি রাখা যাবে না! অনুগ্রহ করে সকল তথ্য পূরণ করুন।", "error");
+                return;
+            }
+
+            // Duplicate check: same BP/CIV + same sanction memoNo
+            const duplicate = appState.applications.find(a => !a.deleted && a.bpCiv === bpCiv && a.memoNo === memoNo);
+            if (duplicate) {
+                document.getElementById("duplicate-details").innerHTML = `
+                    <p><strong>নাম:</strong> ${duplicate.name} (${duplicate.bpCiv})</p>
+                    <p><strong>ছুটি মঞ্জুরের স্মারক নং:</strong> ${toBanglaDigits(duplicate.memoNo)}</p>
+                    <p><strong>ছুটির ধরণ:</strong> ${duplicate.leaveType}</p>
+                    <p><strong>ছুটির পরিমাণ:</strong> ${toBanglaDigits(duplicate.leaveDays)} দিন</p>
+                    <p><strong>আবেদন সাবমিটের তারিখ ও সময়:</strong> ${duplicate.submittedAt}</p>
+                    <p><strong>বর্তমান অবস্থা:</strong> ${duplicate.status}</p>
+                `;
+                openModal("duplicate-modal");
+                return;
+            }
+
+            const newApp = {
+                id: "APP-" + Date.now(),
+                bpCiv: bpCiv,
+                rank: rank,
+                brushNo: brushNo,
+                name: name,
+                workplace: workplace,
+                leaveType: leaveType,
+                leaveDays: leaveDays,
+                sanctionOffice: sanctionOffice,
+                memoNo: memoNo,
+                memoDate: formatDateDMY(memoDateRaw),
+                prevStartDate: formatDateDMY(prevStartRaw),
+                notGoingReason: notGoingReason,
+                revisedStartDate: formatDateDMY(revStartRaw),
+                laterReason: laterReason,
+                submittedAt: getCurrentDateTimeBn(),
+                status: "পেন্ডিং (ইউনিট অনুমোদনের অপেক্ষায়)",
+                ucApprovedBy: "",
+                ucApprovedAt: "",
+                adminApprovedAt: "",
+                deleted: false
+            };
+
+            appState.applications.unshift(newApp);
+            addSystemLog("নতুন আবেদন দাখিল", `${name} (${bpCiv}) - ${workplace} এর ছুটির তারিখ পরিবর্তনের আবেদন দাখিল হয়েছে।`);
+            saveState();
+
+            document.getElementById("leave-change-form").reset();
+            resetApplicationForm();
+            showToast("আপনার ছুটির তারিখ পরিবর্তনের আবেদন সফলভাবে দাখিল হয়েছে!", "success");
+            showMainView("home");
+        }
+
+        // ==================== 9. "আপনার আবেদন" (MY APPLICATIONS POPUP) ====================
+        function openMyAppsModal() {
+            document.getElementById("my-apps-bpciv-input").value = "";
+            document.getElementById("my-apps-results").innerHTML = "";
+            document.getElementById("my-apps-helper").textContent = "শুরুতে BP হলে ১২ ডিজিট এবং CIV হলে ১৩ ডিজিট দেওয়ার সাথে সাথে ডাটাবেইজ থেকে আপনার সকল আবেদন দেখাবে।";
+            openModal("my-apps-modal");
+        }
+
+        function handleMyAppsLookup(input) {
+            input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+            const val = input.value;
+            const resultsEl = document.getElementById("my-apps-results");
+            const helper = document.getElementById("my-apps-helper");
+
+            const isValidBP = /^BP\d{10}$/.test(val);
+            const isValidCIV = /^CIV\d{10}$/.test(val);
+
+            if (!isValidBP && !isValidCIV) {
+                resultsEl.innerHTML = "";
+                helper.textContent = "শুরুতে BP হলে মোট ১২ ডিজিট এবং CIV হলে মোট ১৩ ডিজিট দিন।";
+                return;
+            }
+
+            const matches = appState.applications.filter(a => !a.deleted && a.bpCiv === val);
+            if (matches.length === 0) {
+                helper.innerHTML = `<span class="text-rose-600 font-bold">এই ${val} নম্বরে আবেদন ডাটাবেইজে কোনো তথ্য পাওয়া যায়নি।</span>`;
+                resultsEl.innerHTML = "";
+                return;
+            }
+
+            helper.innerHTML = `<span class="text-emerald-700 font-bold">${matches[0].name} (${val}) এর মোট ${toBanglaDigits(matches.length)}টি আবেদন পাওয়া গেছে:</span>`;
+
+            resultsEl.innerHTML = matches.map((app, idx) => {
+                let badgeClass = "bg-amber-100 text-amber-800 border-amber-300";
+                if (app.status.includes("সাকসেসফুল")) badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-300";
+                else if (app.status.includes("রিজেক্ট")) badgeClass = "bg-rose-100 text-rose-800 border-rose-300";
+                else if (app.status.includes("এডমিন")) badgeClass = "bg-blue-100 text-blue-800 border-blue-300";
+
+                return `
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white transition space-y-2">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+                            <span class="font-bold text-blue-950">${toBanglaDigits(idx + 1)}. ${app.leaveType} (${toBanglaDigits(app.leaveDays)} দিন) - স্মারক নং: ${toBanglaDigits(app.memoNo)}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeClass}">${app.status}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-slate-700">
+                            <p><strong>কর্মস্থল:</strong> ${app.workplace}</p>
+                            <p><strong>মঞ্জুরের অফিস:</strong> ${app.sanctionOffice} (${app.memoDate})</p>
+                            <p><strong>পূর্বে ছুটি শুরুর তারিখ:</strong> ${app.prevStartDate}</p>
+                            <p><strong>সংশোধিত ছুটি শুরুর তারিখ:</strong> <span class="font-bold text-emerald-700">${app.revisedStartDate}</span></p>
+                            <p><strong>আবেদনের তারিখ ও সময়:</strong> ${app.submittedAt}</p>
+                            ${app.ucApprovedBy ? `<p><strong>ইউনিট অনুমোদন:</strong> ${app.ucApprovedBy}</p>` : ''}
+                        </div>
+                        <div class="pt-1 flex justify-end">
+                            <button onclick="closeModal('my-apps-modal'); printSingleApplicationById('${app.id}')" class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-print"></i> আবেদন প্রিন্ট করুন
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // ==================== 10. OFFICIAL A4 APPLICATION PRINT ====================
+        function openPrintLookupModal() {
+            document.getElementById("print-bpciv-input").value = "";
+            document.getElementById("print-app-date-select").innerHTML = `<option value="">-- প্রথমে সঠিক BP/CIV লিখুন --</option>`;
+            document.getElementById("print-lookup-msg").textContent = "নম্বর দিলে ঐ নম্বরের সকল আবেদনের তারিখ নিচে চলে আসবে।";
+            openModal("print-lookup-modal");
+        }
+
+        function handlePrintBpCivLookup(input) {
+            input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+            const val = input.value;
+            const select = document.getElementById("print-app-date-select");
+            const msg = document.getElementById("print-lookup-msg");
+
+            const isValidBP = /^BP\d{10}$/.test(val);
+            const isValidCIV = /^CIV\d{10}$/.test(val);
+
+            if (!isValidBP && !isValidCIV) {
+                select.innerHTML = `<option value="">-- প্রথমে সঠিক BP/CIV লিখুন --</option>`;
+                msg.textContent = "শুরুতে BP হলে ১২ ডিজিট এবং CIV হলে ১৩ ডিজিট দিন।";
+                return;
+            }
+
+            const matches = appState.applications.filter(a => !a.deleted && a.bpCiv === val);
+            if (matches.length === 0) {
+                select.innerHTML = `<option value="">-- কোনো আবেদন পাওয়া যায়নি --</option>`;
+                msg.innerHTML = `<span class="text-rose-600 font-bold">এই ${val} নম্বরে কোনো আবেদন পাওয়া যায়নি।</span>`;
+                return;
+            }
+
+            msg.innerHTML = `<span class="text-emerald-700 font-bold">${toBanglaDigits(matches.length)}টি আবেদন পাওয়া গেছে। তারিখ নির্বাচন করুন:</span>`;
+            select.innerHTML = matches.map(m => `<option value="${m.id}">${m.submittedAt} (স্মারক নং: ${toBanglaDigits(m.memoNo)} - ${m.leaveType})</option>`).join("");
+        }
+
+        function triggerOfficialApplicationPrint() {
+            const appId = document.getElementById("print-app-date-select").value;
+            if (!appId) {
+                showToast("অনুগ্রহ করে বিপি/সিআইভি এবং আবেদনের তারিখ নির্বাচন করুন!", "error");
+                return;
+            }
+            closeModal("print-lookup-modal");
+            printSingleApplicationById(appId);
+        }
+
+        function printSingleApplicationById(appId) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+
+            let officeSuffix = "";
+            if (app.sanctionOffice === "রিজার্ভ অফিস") {
+                officeSuffix = "/আরও(ছুটি)";
+            } else if (app.sanctionOffice === "পুলিশ সুপারের কার্যালয়") {
+                officeSuffix = "/২য় খন্ড";
+            }
+
+            const rankBrushStr = app.brushNo ? `${app.rank}/${toBanglaDigits(app.brushNo)}` : `${app.rank}`;
+            const daysInWords = numberToBanglaWords(app.leaveDays);
+            const printTimestamp = getCurrentDateTimeBn();
+
+            const ucSealHtml = app.ucApprovedBy
+                ? `<div class="text-xs leading-snug text-slate-800 border-t border-slate-400 pt-1 mt-6">
+                        <p class="font-bold">অগ্রগামী করা হলো</p>
+                        <p class="mt-2 font-semibold">${app.ucApprovedBy}</p>
+                        <p>তারিখ: ${app.ucApprovedAt}</p>
+                   </div>`
+                : `<div class="text-xs leading-snug text-slate-500 mt-10">
+                        <p class="font-bold text-slate-800">অগ্রগামী করা হলো</p>
+                        <p class="mt-6">অগ্রগামীর সীল ও স্বাক্ষর</p>
+                   </div>`;
+
+            const printArea = document.getElementById("print-area");
+            printArea.innerHTML = `
+                <div style="font-family: 'SolaimanLipi', sans-serif; color: #000; font-size: 14pt; line-height: 1.65; position: relative; min-height: 9.8in; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <p style="margin: 0;">বরাবর</p>
+                        <p style="margin: 0; font-weight: bold;">পুলিশ সুপার</p>
+                        <p style="margin: 0;">বান্দরবান পার্বত্য জেলা।</p>
+
+                        <p style="margin: 12px 0;"><strong>মাধ্যমঃ</strong> যথাযথ কর্তৃপক্ষ।</p>
+
+                        <p style="margin: 12px 0;"><strong>বিষয়ঃ</strong> NGPIMS এ মঞ্জুরকৃত ${app.leaveType} তারিখ পরিবর্তন করার আবেদন প্রেরণ প্রসঙ্গে।</p>
+
+                        <p style="margin: 12px 0;"><strong>সূত্রঃ</strong> ${app.sanctionOffice}, বান্দরবান পার্বত্য জেলার স্মারক নং-${toBanglaDigits(app.memoNo)}${officeSuffix}, তারিখ- ${toBanglaDigits(app.memoDate)} খ্রি.।</p>
+
+                        <p style="margin-top: 16px; margin-bottom: 6px;">জনাব,</p>
+                        <p style="text-align: justify; text-indent: 36px; margin: 0;">
+                            যথাবিহীত সম্মান প্রদর্শনপূর্বক বিনীত নিবেদন এই যে, আমি ${rankBrushStr} ${app.name}, ${app.bpCiv} আপনার অধীনস্থ একজন পুলিশ সদস্য। বর্তমানে আমি ${app.workplace}, বান্দরবান পার্বত্য জেলায় কর্মরত আছি। সূত্রোক্ত স্মারক মূলে আমার ${toBanglaDigits(app.leaveDays)} (${daysInWords}) দিনের ${app.leaveType} মঞ্জুর হয়। যাহা গত ${toBanglaDigits(app.prevStartDate)} খ্রি. যাওয়ার কথা থাকলেও ${app.notGoingReason} নিয়োজিত থাকায় যথাসময়ে ছুটিতে যাওয়া সম্ভব হয়নি। এমতাবস্থায়, ${app.laterReason} উক্ত মঞ্জুরীকৃত ছুটি আগামী ${toBanglaDigits(app.revisedStartDate)} খ্রি. হতে ভোগ করতে একান্ত ইচ্ছুক।
+                        </p>
+
+                        <p style="text-align: justify; text-indent: 36px; margin-top: 12px;">
+                            অতএব, মহোদয়ের নিকট আকুল আবেদন আমি যাহাতে উক্ত মঞ্জুরীকৃত ${app.leaveType} আগামী ${toBanglaDigits(app.revisedStartDate)} খ্রি. হতে ভোগ করতে পারি তাহার সু-ব্যবস্থা করতে আপনার সদয় মর্জি হয়।
+                        </p>
+
+                        <!-- Signature Block -->
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-top: 38px;">
+                            <div style="width: 45%; text-align: left;">
+                                ${ucSealHtml}
+                            </div>
+                            <div style="width: 50%; text-align: right; line-height: 1.55;">
+                                <p style="margin: 0; font-weight: bold;">বিনীত</p>
+                                <p style="margin-top: 28px; margin-bottom: 0; font-weight: bold;">(${app.name})</p>
+                                <p style="margin: 0;">${app.bpCiv}</p>
+                                <p style="margin: 0;">${rankBrushStr}</p>
+                                <p style="margin: 0;">${app.workplace}, বান্দরবান পার্বত্য জেলা।</p>
+                                <p style="margin: 0; font-size: 11pt;">আবেদনের তারিখ ও সময়: ${toBanglaDigits(app.submittedAt)}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Paper Footer -->
+                    <div style="border-top: 1px solid #999; padding-top: 6px; margin-top: 24px; display: flex; justify-content: space-between; font-size: 10pt; color: #333;">
+                        <span>প্রিন্টের তারিখ ও সময়: ${toBanglaDigits(printTimestamp)}</span>
+                        <span>Dev By T261</span>
+                    </div>
+                </div>
+            `;
+
+            addSystemLog("আবেদন প্রিন্ট", `${app.name} (${app.bpCiv}) এর আবেদন প্রিন্ট করা হয়েছে।`);
+            printArea.classList.remove("hidden");
+            window.print();
+            setTimeout(() => {
+                printArea.classList.add("hidden");
+            }, 500);
+        }
+
+        // ==================== 11. AUTHENTICATION (UNIT CHIEF & ADMIN) ====================
+        function openLoginModal() {
+            document.getElementById("login-userid").value = "";
+            document.getElementById("login-password").value = "";
+            openModal("login-modal");
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const uid = document.getElementById("login-userid").value.trim().toUpperCase();
+            const pass = document.getElementById("login-password").value.trim();
+
+            const adminAcc = ADMIN_ACCOUNTS.find(a => a.id === uid && a.password === pass);
+            if (adminAcc) {
+                currentUser = { ...adminAcc };
+                closeModal("login-modal");
+                updateAuthUI();
+                addSystemLog("এডমিন লগইন", `${adminAcc.name} (${uid}) সফলভাবে লগইন করেছেন।`);
+                showToast(`স্বাগতম, ${adminAcc.name}!`, "success");
+                showMainView("admin");
+                return;
+            }
+
+            const uc = appState.unitChiefs.find(u => !u.deleted && u.userId.toUpperCase() === uid && u.password === pass);
+            if (uc) {
+                if (!uc.active) {
+                    showToast("আপনার ইউনিট চীফ আইডিটি বর্তমানে ডিএক্টিভ করা আছে! এডমিনের সাথে যোগাযোগ করুন।", "error");
+                    return;
+                }
+                currentUser = {
+                    id: uc.userId,
+                    name: uc.officerName,
+                    designation: uc.designation || "",
+                    unit: uc.unit,
+                    role: "unitchief"
+                };
+                closeModal("login-modal");
+                updateAuthUI();
+                addSystemLog("ইউনিট চীফ লগইন", `${uc.unit} - ${uc.officerName} (${uc.userId}) লগইন করেছেন।`);
+                showToast(`স্বাগতম, ${uc.officerName} (${uc.unit})!`, "success");
+                showMainView("unit-chief");
+                return;
+            }
+
+            showToast("ভুল ইউজার আইডি অথবা পাসওয়ার্ড!", "error");
+        }
+
+        function logoutUser() {
+            if (currentUser) {
+                addSystemLog("লগআউট", `${currentUser.name} (${currentUser.id}) লগআউট করেছেন।`);
+            }
+            currentUser = null;
+            updateAuthUI();
+            showToast("সফলভাবে লগআউট সম্পন্ন হয়েছে।", "info");
+            showMainView("home");
+        }
+
+        function updateAuthUI() {
+            const loginBtn = document.getElementById("nav-login-btn");
+            const logoutBtn = document.getElementById("nav-logout-btn");
+            const dashBtn = document.getElementById("nav-dashboard-btn");
+
+            if (currentUser) {
+                loginBtn.classList.add("hidden");
+                logoutBtn.classList.remove("hidden");
+                dashBtn.classList.remove("hidden");
+            } else {
+                loginBtn.classList.remove("hidden");
+                logoutBtn.classList.add("hidden");
+                dashBtn.classList.add("hidden");
+            }
+        }
+
+        // ==================== 12. UNIT CHIEF DASHBOARD LOGIC ====================
+        function renderUcDashboard() {
+            if (!currentUser || currentUser.role !== "unitchief") return;
+            document.getElementById("uc-header-title").textContent = `${currentUser.unit} - ইউনিট চীফ ড্যাশবোর্ড`;
+            document.getElementById("uc-header-subtitle").textContent = `দায়িত্বপ্রাপ্ত কর্মকর্তা: ${currentUser.name} (${currentUser.designation}) | আইডি: ${currentUser.id}`;
+            switchUcMainTab(ucMainTab);
+        }
+
+        function switchUcMainTab(tab) {
+            ucMainTab = tab;
+            document.getElementById("uc-section-apps").classList.toggle("hidden", tab !== "apps");
+            document.getElementById("uc-section-chat").classList.toggle("hidden", tab !== "chat");
+
+            document.getElementById("uc-main-tab-apps").className = tab === "apps"
+                ? "px-4 py-2 rounded-xl font-bold text-sm bg-blue-700 text-white shadow"
+                : "px-4 py-2 rounded-xl font-bold text-sm bg-slate-200 text-slate-700 hover:bg-slate-300";
+            document.getElementById("uc-main-tab-chat").className = tab === "chat"
+                ? "px-4 py-2 rounded-xl font-bold text-sm bg-blue-700 text-white shadow"
+                : "px-4 py-2 rounded-xl font-bold text-sm bg-slate-200 text-slate-700 hover:bg-slate-300";
+
+            if (tab === "apps") renderUcApplications();
+            else renderChatList("uc-chat-list", false);
+        }
+
+        function switchUcSubTab(sub) {
+            ucSubTab = sub;
+            ["pending", "completed", "recycle"].forEach(k => {
+                const btn = document.getElementById("uc-sub-" + k);
+                btn.className = (k === sub)
+                    ? "px-4 py-2 rounded-xl text-sm font-bold bg-amber-600 text-white"
+                    : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+            });
+            renderUcApplications();
+        }
+
+        function renderUcApplications() {
+            if (!currentUser) return;
+            const search = (document.getElementById("uc-app-search").value || "").toLowerCase();
+            let list = appState.applications.filter(a => a.workplace === currentUser.unit);
+
+            if (ucSubTab === "pending") {
+                list = list.filter(a => !a.deleted && a.status.includes("ইউনিট অনুমোদনের অপেক্ষায়"));
+            } else if (ucSubTab === "completed") {
+                list = list.filter(a => !a.deleted && !a.status.includes("ইউনিট অনুমোদনের অপেক্ষায়"));
+            } else {
+                list = list.filter(a => a.deleted);
+            }
+
+            if (search) {
+                list = list.filter(a => a.bpCiv.toLowerCase().includes(search) || a.name.toLowerCase().includes(search));
+            }
+
+            const tbody = document.getElementById("uc-app-tbody");
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-500">কোনো তথ্য পাওয়া যায়নি।</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((a, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 border-r font-bold">${toBanglaDigits(idx + 1)}</td>
+                    <td class="p-3 border-r font-bold text-blue-900">${a.bpCiv}</td>
+                    <td class="p-3 border-r">${a.rank}${a.brushNo ? '/' + toBanglaDigits(a.brushNo) : ''}</td>
+                    <td class="p-3 border-r font-semibold">${a.name}</td>
+                    <td class="p-3 border-r">${a.leaveType} (${toBanglaDigits(a.leaveDays)} দিন)</td>
+                    <td class="p-3 border-r">${a.revisedStartDate}</td>
+                    <td class="p-3 border-r"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 border">${a.status}</span></td>
+                    <td class="p-3 flex flex-wrap gap-1.5">
+                        <button onclick="viewApplicationModal('${a.id}', 'unitchief')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">ভিউ</button>
+                        ${ucSubTab === 'pending' ? `
+                            <button onclick="ucApproveApp('${a.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">এপ্রুভ</button>
+                            <button onclick="ucRejectApp('${a.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">রিজেক্ট</button>
+                        ` : ''}
+                        ${ucSubTab === 'recycle' ? `
+                            <button onclick="restoreApplication('${a.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">রিস্টোর</button>
+                        ` : ''}
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function ucApproveApp(appId) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+            app.status = "পেন্ডিং (এডমিন অনুমোদনের অপেক্ষায়)";
+            app.ucApprovedBy = `${currentUser.name} (${currentUser.designation}, ${currentUser.unit})`;
+            app.ucApprovedAt = getCurrentDateTimeBn();
+            addSystemLog("ইউনিট চীফ অনুমোদন", `${currentUser.unit} হতে ${app.name} (${app.bpCiv}) এর আবেদন অনুমোদন করে এডমিন প্যানেলে পাঠানো হয়েছে।`);
+            saveState();
+            closeModal("app-view-modal");
+            showToast("আবেদনটি অনুমোদন করে এডমিন আইডিতে পাঠানো হয়েছে!", "success");
+            renderUcApplications();
+        }
+
+        function ucRejectApp(appId) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+            app.status = "রিজেক্ট (ইউনিট কর্তৃক বাতিল)";
+            app.ucApprovedBy = `${currentUser.name} (${currentUser.unit})`;
+            app.ucApprovedAt = getCurrentDateTimeBn();
+            addSystemLog("ইউনিট চীফ রিজেক্ট", `${currentUser.unit} হতে ${app.name} (${app.bpCiv}) এর আবেদন রিজেক্ট করা হয়েছে।`);
+            saveState();
+            closeModal("app-view-modal");
+            showToast("আবেদনটি রিজেক্ট করা হয়েছে।", "warning");
+            renderUcApplications();
+        }
+
+        // ==================== 13. ADMIN DASHBOARD LOGIC ====================
+        function renderAdminDashboard() {
+            if (!currentUser || currentUser.role !== "admin") return;
+            document.getElementById("admin-welcome-title").textContent = `${currentUser.name} (${currentUser.id}) - কেন্দ্রীয় এডমিন ড্যাশবোর্ড`;
+            switchAdminTab(admMainTab);
+        }
+
+        function switchAdminTab(tab) {
+            admMainTab = tab;
+            const allTabs = ["applications", "chat", "notices", "recycle", "unitchiefs", "ngpims", "logs"];
+            allTabs.forEach(t => {
+                document.getElementById("adm-sec-" + t).classList.toggle("hidden", t !== tab);
+                const btn = document.getElementById("adm-tab-" + t);
+                btn.className = (t === tab)
+                    ? "px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-700 text-white shadow"
+                    : "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+            });
+
+            if (tab === "applications") switchAdmAppSub(admAppSub);
+            else if (tab === "chat") switchAdmChatSub(admChatSub);
+            else if (tab === "notices") switchAdmNoticeSub(admNoticeSub);
+            else if (tab === "recycle") renderGlobalRecycleBin();
+            else if (tab === "unitchiefs") switchAdmUcSub(admUcSub);
+            else if (tab === "ngpims") switchNgpimsSub(ngSubTab);
+            else if (tab === "logs") renderLogsTable();
+        }
+
+        // --- Admin Tab 1: Applications ---
+        function switchAdmAppSub(sub) {
+            admAppSub = sub;
+            ["pending", "completed", "recycle"].forEach(k => {
+                document.getElementById("adm-app-sub-" + k).className = (k === sub)
+                    ? "px-4 py-2 rounded-xl text-sm font-bold bg-amber-600 text-white"
+                    : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+            });
+            renderAdminApplications();
+        }
+
+        function renderAdminApplications() {
+            const search = (document.getElementById("adm-app-search").value || "").toLowerCase();
+            let list = appState.applications;
+
+            if (admAppSub === "pending") {
+                list = list.filter(a => !a.deleted && !a.status.includes("সাকসেসফুল") && !a.status.includes("রিজেক্ট"));
+            } else if (admAppSub === "completed") {
+                list = list.filter(a => !a.deleted && (a.status.includes("সাকসেসফুল") || a.status.includes("রিজেক্ট")));
+            } else {
+                list = list.filter(a => a.deleted);
+            }
+
+            if (search) {
+                list = list.filter(a =>
+                    a.bpCiv.toLowerCase().includes(search) ||
+                    a.name.toLowerCase().includes(search) ||
+                    a.workplace.toLowerCase().includes(search)
+                );
+            }
+
+            const tbody = document.getElementById("adm-app-tbody");
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500">কোনো আবেদন পাওয়া যায়নি।</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((a, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 border-r font-bold">${toBanglaDigits(idx + 1)}</td>
+                    <td class="p-3 border-r font-bold text-blue-900">${a.bpCiv}</td>
+                    <td class="p-3 border-r">${a.rank}${a.brushNo ? '/' + toBanglaDigits(a.brushNo) : ''}</td>
+                    <td class="p-3 border-r font-semibold">${a.name}</td>
+                    <td class="p-3 border-r">${a.workplace}</td>
+                    <td class="p-3 border-r">${a.leaveType} (${toBanglaDigits(a.leaveDays)} দিন)<br><span class="text-xs text-emerald-700 font-bold">সংশোধিত: ${a.revisedStartDate}</span></td>
+                    <td class="p-3 border-r"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 border">${a.status}</span></td>
+                    <td class="p-3 border-r">
+                        <div class="flex gap-1">
+                            ${!a.deleted ? `
+                                <button onclick="openAdminEditAppModal('${a.id}')" class="px-2 py-1 rounded bg-indigo-600 text-white text-xs">ইডিট</button>
+                                <button onclick="softDeleteApplication('${a.id}')" class="px-2 py-1 rounded bg-rose-600 text-white text-xs">ডিলিট</button>
+                            ` : `
+                                <button onclick="restoreApplication('${a.id}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">রিস্টোর</button>
+                            `}
+                        </div>
+                    </td>
+                    <td class="p-3">
+                        <div class="flex flex-wrap gap-1">
+                            <button onclick="viewApplicationModal('${a.id}', 'admin')" class="px-2.5 py-1 rounded bg-blue-600 text-white text-xs font-bold">ভিউ</button>
+                            ${admAppSub === 'pending' ? `
+                                <button onclick="openAdminApproveModal('${a.id}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold">এপ্রুভ</button>
+                                <button onclick="adminRejectApp('${a.id}')" class="px-2.5 py-1 rounded bg-amber-600 text-white text-xs font-bold">রিজেক্ট</button>
+                            ` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function openAdminApproveModal(appId) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+            document.getElementById("adm-approve-app-id").value = appId;
+            document.getElementById("adm-approve-time").value = "09:00";
+            const parts = app.revisedStartDate.split("/");
+            if (parts.length === 3) {
+                document.getElementById("adm-approve-startdate").value = `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+            openModal("admin-approve-modal");
+        }
+
+        function confirmAdminApprove() {
+            const appId = document.getElementById("adm-approve-app-id").value;
+            const timeVal = document.getElementById("adm-approve-time").value;
+            const dateVal = document.getElementById("adm-approve-startdate").value;
+            if (!timeVal) {
+                showToast("অনুগ্রহ করে সময় নির্বাচন করুন!", "error");
+                return;
+            }
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+
+            if (dateVal) {
+                app.revisedStartDate = formatDateDMY(dateVal);
+            }
+            const today = new Date();
+            const dmy = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+            app.adminApprovedAt = `${dmy} ${timeVal}`;
+            app.status = `সাকসেসফুল (এপ্রুভ: ${app.adminApprovedAt})`;
+
+            addSystemLog("এডমিন আবেদন এপ্রুভ", `${app.name} (${app.bpCiv}) এর ছুটির তারিখ পরিবর্তন আবেদন এডমিন কর্তৃক সাকসেসফুল করা হয়েছে।`);
+            saveState();
+            closeModal("admin-approve-modal");
+            showToast("আবেদনটি সাকসেসফুল হিসেবে অনুমোদিত হয়েছে!", "success");
+            renderAdminApplications();
+        }
+
+        function adminRejectApp(appId) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+            app.status = "রিজেক্ট (এডমিন কর্তৃক বাতিল)";
+            addSystemLog("এডমিন আবেদন রিজেক্ট", `${app.name} (${app.bpCiv}) এর আবেদন এডমিন কর্তৃক রিজেক্ট করা হয়েছে।`);
+            saveState();
+            showToast("আবেদনটি রিজেক্ট করা হয়েছে।", "warning");
+            renderAdminApplications();
+        }
+
+        function softDeleteApplication(appId) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+            app.deleted = true;
+            addSystemLog("আবেদন ডিলিট", `${app.name} (${app.bpCiv}) এর আবেদন রিসাইকেল বিনে পাঠানো হয়েছে।`);
+            saveState();
+            showToast("আবেদনটি রিসাইকেল বিনে পাঠানো হয়েছে।", "info");
+            renderAdminApplications();
+        }
+
+        function restoreApplication(appId) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+            app.deleted = false;
+            addSystemLog("আবেদন পুনরুদ্ধার", `${app.name} (${app.bpCiv}) এর আবেদন রিসাইকেল বিন হতে পুনরুদ্ধার করা হয়েছে।`);
+            saveState();
+            showToast("আবেদনটি পুনরুদ্ধার করা হয়েছে!", "success");
+            if (admMainTab === "recycle") renderGlobalRecycleBin();
+            else if (currentUser && currentUser.role === "admin") renderAdminApplications();
+            else renderUcApplications();
+        }
+
+        function openAdminEditAppModal(appId) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+            const wpSel = document.getElementById("edit-app-workplace");
+            wpSel.innerHTML = WORKPLACES.map(w => `<option value="${w}">${w}</option>`).join("");
+
+            document.getElementById("edit-app-id").value = app.id;
+            document.getElementById("edit-app-brush").value = app.brushNo || "";
+            wpSel.value = app.workplace;
+            document.getElementById("edit-app-leavetype").value = app.leaveType;
+            document.getElementById("edit-app-days").value = app.leaveDays;
+            document.getElementById("edit-app-memo").value = app.memoNo;
+            const parts = app.revisedStartDate.split("/");
+            if (parts.length === 3) {
+                document.getElementById("edit-app-revdate").value = `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+            openModal("admin-edit-app-modal");
+        }
+
+        function saveAdminAppEdit() {
+            const id = document.getElementById("edit-app-id").value;
+            const app = appState.applications.find(a => a.id === id);
+            if (!app) return;
+
+            app.brushNo = document.getElementById("edit-app-brush").value.trim();
+            app.workplace = document.getElementById("edit-app-workplace").value;
+            app.leaveType = document.getElementById("edit-app-leavetype").value;
+            app.leaveDays = document.getElementById("edit-app-days").value;
+            app.memoNo = document.getElementById("edit-app-memo").value.trim();
+            const revRaw = document.getElementById("edit-app-revdate").value;
+            if (revRaw) app.revisedStartDate = formatDateDMY(revRaw);
+
+            addSystemLog("আবেদন ইডিট", `${app.name} (${app.bpCiv}) এর আবেদন তথ্য এডমিন কর্তৃক সংশোধন করা হয়েছে।`);
+            saveState();
+            closeModal("admin-edit-app-modal");
+            showToast("আবেদন তথ্য সফলভাবে আপডেট হয়েছে!", "success");
+            renderAdminApplications();
+        }
+
+        function viewApplicationModal(appId, viewerRole) {
+            const app = appState.applications.find(a => a.id === appId);
+            if (!app) return;
+
+            document.getElementById("app-view-body").innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border">
+                    <p><strong>বিপি/সিআইভি:</strong> ${app.bpCiv}</p>
+                    <p><strong>নাম:</strong> ${app.name}</p>
+                    <p><strong>পদবি ও ব্রাশ নং:</strong> ${app.rank}${app.brushNo ? ' / ' + toBanglaDigits(app.brushNo) : ''}</p>
+                    <p><strong>বর্তমান কর্মস্থল:</strong> ${app.workplace}</p>
+                    <p><strong>ছুটির ধরণ ও পরিমাণ:</strong> ${app.leaveType} (${toBanglaDigits(app.leaveDays)} দিন)</p>
+                    <p><strong>মঞ্জুরের অফিস ও স্মারক:</strong> ${app.sanctionOffice} (স্মারক: ${toBanglaDigits(app.memoNo)}, তাং: ${app.memoDate})</p>
+                    <p><strong>পূর্বে ছুটি শুরুর তারিখ:</strong> ${app.prevStartDate}</p>
+                    <p><strong>সংশোধিত ছুটি শুরুর তারিখ:</strong> <span class="text-emerald-700 font-bold">${app.revisedStartDate}</span></p>
+                    <p><strong>যেতে না পারার কারণ:</strong> ${app.notGoingReason}</p>
+                    <p><strong>পরে ছুটিতে রওয়ানার কারণ:</strong> ${app.laterReason}</p>
+                    <p><strong>দাখিলের সময়:</strong> ${app.submittedAt}</p>
+                    <p><strong>বর্তমান স্টেটাস:</strong> <span class="font-bold text-blue-800">${app.status}</span></p>
+                    ${app.ucApprovedBy ? `<p class="sm:col-span-2"><strong>ইউনিট অনুমোদন তথ্য:</strong> ${app.ucApprovedBy} (${app.ucApprovedAt})</p>` : ''}
+                </div>
+            `;
+
+            const footer = document.getElementById("app-view-footer");
+            footer.innerHTML = `
+                <button onclick="closeModal('app-view-modal'); printSingleApplicationById('${app.id}')" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold text-xs"><i class="fa-solid fa-print mr-1"></i> প্রিন্ট</button>
+                <button onclick="closeModal('app-view-modal')" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold text-xs">বন্ধ করুন</button>
+            `;
+            openModal("app-view-modal");
+        }
+
+        // --- Admin & UC Live Chat ---
+        function switchAdmChatSub(sub) {
+            admChatSub = sub;
+            document.getElementById("adm-chat-sub-chat").className = sub === "chat"
+                ? "px-4 py-2 rounded-xl text-sm font-bold bg-blue-700 text-white"
+                : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+            document.getElementById("adm-chat-sub-recycle").className = sub === "recycle"
+                ? "px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white"
+                : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+            document.getElementById("adm-chat-compose").classList.toggle("hidden", sub !== "chat");
+            renderChatList("adm-chat-list", sub === "recycle");
+        }
+
+        function sendChatMessage(inputId) {
+            if (!currentUser) return;
+            const input = document.getElementById(inputId);
+            const text = input.value.trim();
+            if (!text) return;
+
+            appState.chats.unshift({
+                id: "CHAT-" + Date.now(),
+                senderId: currentUser.id,
+                senderName: currentUser.name,
+                senderUnit: currentUser.unit,
+                message: text,
+                timestamp: getCurrentDateTimeBn(),
+                deleted: false
+            });
+            saveState();
+            input.value = "";
+            if (currentUser.role === "admin") renderChatList("adm-chat-list", false);
+            else renderChatList("uc-chat-list", false);
+        }
+
+        function renderChatList(containerId, showDeleted) {
+            const container = document.getElementById(containerId);
+            const list = appState.chats.filter(c => Boolean(c.deleted) === Boolean(showDeleted));
+
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-center text-slate-500 py-6">কোনো বার্তা নেই।</p>`;
+                return;
+            }
+
+            container.innerHTML = list.map(c => {
+                const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === c.senderId);
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between items-start gap-3">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="font-bold text-blue-900">${c.senderName}</span>
+                                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800">${c.senderUnit}</span>
+                                <span class="text-slate-500">${c.timestamp}</span>
+                            </div>
+                            <p class="text-sm text-slate-800 mt-1">${c.message}</p>
+                        </div>
+                        <div class="shrink-0">
+                            ${!showDeleted && canDelete ? `<button onclick="deleteChatMsg('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">ডিলিট</button>` : ''}
+                            ${showDeleted ? `<button onclick="restoreChatMsg('${c.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">রিস্টোর</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function deleteChatMsg(chatId) {
+            const c = appState.chats.find(x => x.id === chatId);
+            if (!c) return;
+            c.deleted = true;
+            saveState();
+            if (currentUser && currentUser.role === "admin") renderChatList("adm-chat-list", false);
+            else renderChatList("uc-chat-list", false);
+            showToast("বার্তাটি রিসাইকেল বিনে পাঠানো হয়েছে।", "info");
+        }
+
+        function restoreChatMsg(chatId) {
+            const c = appState.chats.find(x => x.id === chatId);
+            if (!c) return;
+            c.deleted = false;
+            saveState();
+            if (admMainTab === "recycle") renderGlobalRecycleBin();
+            else renderChatList("adm-chat-list", true);
+            showToast("বার্তাটি পুনরুদ্ধার করা হয়েছে।", "success");
+        }
+
+        // --- Admin Tab 3: Notices ---
+        function switchAdmNoticeSub(sub) {
+            admNoticeSub = sub;
+            ["add", "all", "recycle"].forEach(k => {
+                document.getElementById("adm-not-sub-" + k).className = (k === sub)
+                    ? "px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white"
+                    : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+            });
+            document.getElementById("notice-add-form").classList.toggle("hidden", sub !== "add");
+            document.getElementById("adm-notice-table-wrap").classList.toggle("hidden", sub === "add");
+            if (sub !== "add") renderAdminNoticesTable();
+        }
+
+        function addNewNotice(e) {
+            e.preventDefault();
+            const title = document.getElementById("not-title").value.trim();
+            const body = document.getElementById("not-body").value.trim();
+            const startDate = document.getElementById("not-start-date").value;
+            const endDate = document.getElementById("not-end-date").value;
+            const status = document.getElementById("not-status").value;
+
+            appState.notices.unshift({
+                id: "NOT-" + Date.now(),
+                title,
+                body,
+                startDate,
+                endDate,
+                status,
+                createdAt: getCurrentDateTimeBn(),
+                deleted: false
+            });
+            addSystemLog("নোটিশ যুক্ত", `নতুন নোটিশ যুক্ত করা হয়েছে: ${title}`);
+            saveState();
+            e.target.reset();
+            renderNoticeSlider();
+            showToast("নতুন নোটিশ সফলভাবে সংরক্ষিত হয়েছে!", "success");
+            switchAdmNoticeSub("all");
+        }
+
+        function renderAdminNoticesTable() {
+            const isRecycle = (admNoticeSub === "recycle");
+            const list = appState.notices.filter(n => Boolean(n.deleted) === isRecycle);
+            const tbody = document.getElementById("adm-notice-tbody");
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-500">কোনো নোটিশ পাওয়া যায়নি।</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((n, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 border-r font-bold">${toBanglaDigits(idx + 1)}</td>
+                    <td class="p-3 border-r font-bold">${n.title}</td>
+                    <td class="p-3 border-r text-xs">${n.body}</td>
+                    <td class="p-3 border-r">${formatDateDMY(n.startDate)}</td>
+                    <td class="p-3 border-r">${formatDateDMY(n.endDate)}</td>
+                    <td class="p-3 border-r"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${n.status === 'চলমান' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${n.status}</span></td>
+                    <td class="p-3 flex gap-1.5">
+                        ${!isRecycle ? `
+                            <button onclick="toggleNoticeStatus('${n.id}')" class="px-2.5 py-1 rounded bg-blue-600 text-white text-xs font-bold">${n.status === 'চলমান' ? 'বন্ধ করুন' : 'চলমান করুন'}</button>
+                            <button onclick="deleteNotice('${n.id}')" class="px-2.5 py-1 rounded bg-rose-600 text-white text-xs font-bold">ডিলিট</button>
+                        ` : `
+                            <button onclick="restoreNotice('${n.id}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold">রিস্টোর</button>
+                        `}
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function toggleNoticeStatus(id) {
+            const n = appState.notices.find(x => x.id === id);
+            if (!n) return;
+            n.status = (n.status === "চলমান") ? "বন্ধ" : "চলমান";
+            saveState();
+            renderNoticeSlider();
+            renderAdminNoticesTable();
+        }
+
+        function deleteNotice(id) {
+            const n = appState.notices.find(x => x.id === id);
+            if (!n) return;
+            n.deleted = true;
+            saveState();
+            renderNoticeSlider();
+            renderAdminNoticesTable();
+            showToast("নোটিশটি রিসাইকেল বিনে পাঠানো হয়েছে।", "info");
+        }
+
+        function restoreNotice(id) {
+            const n = appState.notices.find(x => x.id === id);
+            if (!n) return;
+            n.deleted = false;
+            saveState();
+            renderNoticeSlider();
+            if (admMainTab === "recycle") renderGlobalRecycleBin();
+            else renderAdminNoticesTable();
+            showToast("নোটিশটি পুনরুদ্ধার করা হয়েছে।", "success");
+        }
+
+        // --- Admin Tab 4: Global Recycle Bin ---
+        function renderGlobalRecycleBin() {
+            const rows = [];
+            appState.applications.filter(a => a.deleted).forEach(a => {
+                rows.push({
+                    type: "আবেদন",
+                    desc: `${a.name} (${a.bpCiv}) - ${a.workplace} | স্মারক: ${a.memoNo}`,
+                    restoreFn: `restoreApplication('${a.id}')`,
+                    permFn: `permanentDeleteItem('applications', '${a.id}')`
+                });
+            });
+            appState.notices.filter(n => n.deleted).forEach(n => {
+                rows.push({
+                    type: "নোটিশ",
+                    desc: n.title,
+                    restoreFn: `restoreNotice('${n.id}')`,
+                    permFn: `permanentDeleteItem('notices', '${n.id}')`
+                });
+            });
+            appState.chats.filter(c => c.deleted).forEach(c => {
+                rows.push({
+                    type: "চ্যাট বার্তা",
+                    desc: `${c.senderName}: ${c.message}`,
+                    restoreFn: `restoreChatMsg('${c.id}')`,
+                    permFn: `permanentDeleteItem('chats', '${c.id}')`
+                });
+            });
+            appState.ngpims.filter(g => g.deleted).forEach(g => {
+                rows.push({
+                    type: "NGPIMS ডাটা",
+                    desc: `${g.bpCiv} - ${g.name} (${g.unit})`,
+                    restoreFn: `restoreNgpimsRecord('${g.id}')`,
+                    permFn: `permanentDeleteItem('ngpims', '${g.id}')`
+                });
+            });
+
+            const tbody = document.getElementById("adm-global-recycle-tbody");
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-500">রিসাইকেল বিন খালি রয়েছে।</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.map((r, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 border-r font-bold">${toBanglaDigits(idx + 1)}</td>
+                    <td class="p-3 border-r font-bold text-indigo-700">${r.type}</td>
+                    <td class="p-3 border-r">${r.desc}</td>
+                    <td class="p-3 flex gap-2">
+                        <button onclick="${r.restoreFn}" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">রিস্টোর</button>
+                        <button onclick="${r.permFn}" class="px-3 py-1 rounded bg-rose-700 text-white text-xs font-bold">স্থায়ী ডিলিট</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function permanentDeleteItem(collection, id) {
+            appState[collection] = appState[collection].filter(item => item.id !== id);
+            saveState();
+            renderGlobalRecycleBin();
+            showToast("স্থায়ীভাবে মুছে ফেলা হয়েছে।", "warning");
+        }
+
+        // --- Admin Tab 5: Unit Chief IDs ---
+        function switchAdmUcSub(sub) {
+            admUcSub = sub;
+            ["add", "all", "recycle"].forEach(k => {
+                document.getElementById("adm-uc-sub-" + k).className = (k === sub)
+                    ? "px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white"
+                    : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+            });
+
+            const unitSel = document.getElementById("uc-new-unit");
+            if (unitSel && unitSel.options.length === 0) {
+                unitSel.innerHTML = `<option value="">-- ইউনিট নির্বাচন করুন --</option>` + WORKPLACES.map(w => `<option value="${w}">${w}</option>`).join("");
+            }
+
+            document.getElementById("adm-uc-add-wrap").classList.toggle("hidden", sub !== "add");
+            document.getElementById("adm-uc-list-wrap").classList.toggle("hidden", sub === "add");
+            if (sub !== "add") renderUnitChiefsTable();
+        }
+
+        function addUnitChiefId(e) {
+            e.preventDefault();
+            const unit = document.getElementById("uc-new-unit").value;
+            const designation = document.getElementById("uc-new-designation").value;
+            const userId = document.getElementById("uc-new-userid").value.trim().toUpperCase();
+            const officerName = document.getElementById("uc-new-officer").value.trim();
+            const password = document.getElementById("uc-new-pass").value.trim();
+
+            const isValidBP = /^BP\d{10}$/.test(userId);
+            const isValidCIV = /^CIV\d{10}$/.test(userId);
+            if (!isValidBP && !isValidCIV) {
+                showToast("ইউজার আইডিতে শুরুতে BP থাকলে BP সহ ১২ ডিজিট অথবা CIV থাকলে CIV সহ ১৩ ডিজিট দিন!", "error");
+                return;
+            }
+
+            if (appState.unitChiefs.some(u => !u.deleted && u.userId === userId)) {
+                showToast("এই ইউজার আইডিটি ইতিপূর্বে ব্যবহৃত হয়েছে!", "error");
+                return;
+            }
+
+            // Ensure only 1 active unit chief per unit
+            appState.unitChiefs.forEach(u => {
+                if (!u.deleted && u.unit === unit) u.active = false;
+            });
+
+            appState.unitChiefs.unshift({
+                id: "UC-" + Date.now(),
+                unit,
+                designation,
+                userId,
+                officerName,
+                password,
+                active: true,
+                deleted: false
+            });
+
+            addSystemLog("ইউনিট চীফ আইডি যুক্ত", `${unit} (${designation}) এর জন্য নতুন আইডি ${userId} (${officerName}) যুক্ত করা হয়েছে।`);
+            saveState();
+            e.target.reset();
+            showToast("নতুন ইউনিট চীফ আইডি সফলভাবে যুক্ত হয়েছে!", "success");
+            switchAdmUcSub("all");
+        }
+
+        function renderUnitChiefsTable() {
+            const isRecycle = (admUcSub === "recycle");
+            const search = (document.getElementById("adm-uc-search").value || "").toLowerCase();
+            let list = appState.unitChiefs.filter(u => Boolean(u.deleted) === isRecycle);
+
+            if (search) {
+                list = list.filter(u =>
+                    u.unit.toLowerCase().includes(search) ||
+                    (u.designation || "").toLowerCase().includes(search) ||
+                    u.userId.toLowerCase().includes(search) ||
+                    u.officerName.toLowerCase().includes(search)
+                );
+            }
+
+            const tbody = document.getElementById("adm-uc-tbody");
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-500">কোনো ইউনিট চীফ আইডি পাওয়া যায়নি।</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((u, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 border-r font-bold">${toBanglaDigits(idx + 1)}</td>
+                    <td class="p-3 border-r font-bold">${u.unit}</td>
+                    <td class="p-3 border-r">${u.designation || '-'}</td>
+                    <td class="p-3 border-r font-bold text-blue-900">${u.userId}</td>
+                    <td class="p-3 border-r">${u.officerName}</td>
+                    <td class="p-3 border-r font-mono text-xs">${u.password}</td>
+                    <td class="p-3 border-r">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${u.active ? 'এক্টিভ' : 'ডিএক্টিভ'}
+                        </span>
+                    </td>
+                    <td class="p-3 flex flex-wrap gap-1.5">
+                        ${!isRecycle ? `
+                            <button onclick="openEditUnitChiefModal('${u.id}')" class="px-2.5 py-1 rounded bg-indigo-600 text-white text-xs font-bold">ইডিট</button>
+                            <button onclick="toggleUnitChiefActive('${u.id}')" class="px-2.5 py-1 rounded ${u.active ? 'bg-amber-600' : 'bg-emerald-600'} text-white text-xs font-bold">${u.active ? 'ডিএক্টিভ' : 'এক্টিভ'}</button>
+                            <button onclick="deleteUnitChiefId('${u.id}')" class="px-2.5 py-1 rounded bg-rose-600 text-white text-xs font-bold">ডিলিট</button>
+                        ` : `
+                            <button onclick="restoreUnitChiefId('${u.id}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold">রিস্টোর</button>
+                        `}
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function toggleUnitChiefActive(id) {
+            const uc = appState.unitChiefs.find(u => u.id === id);
+            if (!uc) return;
+            if (!uc.active) {
+                appState.unitChiefs.forEach(u => {
+                    if (!u.deleted && u.unit === uc.unit) u.active = false;
+                });
+                uc.active = true;
+            } else {
+                uc.active = false;
+            }
+            saveState();
+            renderUnitChiefsTable();
+        }
+
+        function deleteUnitChiefId(id) {
+            const uc = appState.unitChiefs.find(u => u.id === id);
+            if (!uc) return;
+            uc.deleted = true;
+            uc.active = false;
+            saveState();
+            renderUnitChiefsTable();
+            showToast("ইউনিট চীফ আইডিটি রিসাইকেল বিনে পাঠানো হয়েছে।", "info");
+        }
+
+        function restoreUnitChiefId(id) {
+            const uc = appState.unitChiefs.find(u => u.id === id);
+            if (!uc) return;
+            uc.deleted = false;
+            saveState();
+            renderUnitChiefsTable();
+            showToast("ইউনিট চীফ আইডিটি পুনরুদ্ধার করা হয়েছে।", "success");
+        }
+
+        function openEditUnitChiefModal(id) {
+            const uc = appState.unitChiefs.find(u => u.id === id);
+            if (!uc) return;
+            document.getElementById("uc-edit-id").value = uc.id;
+            document.getElementById("uc-edit-unit").value = uc.unit;
+            document.getElementById("uc-edit-designation").value = uc.designation || "অফিসার ইনচার্জ";
+            document.getElementById("uc-edit-userid").value = uc.userId;
+            document.getElementById("uc-edit-officer").value = uc.officerName;
+            document.getElementById("uc-edit-pass").value = uc.password;
+            openModal("uc-edit-modal");
+        }
+
+        function saveUnitChiefEdit() {
+            const id = document.getElementById("uc-edit-id").value;
+            const uc = appState.unitChiefs.find(u => u.id === id);
+            if (!uc) return;
+
+            const userId = document.getElementById("uc-edit-userid").value.trim().toUpperCase();
+            const isValidBP = /^BP\d{10}$/.test(userId);
+            const isValidCIV = /^CIV\d{10}$/.test(userId);
+            if (!isValidBP && !isValidCIV) {
+                showToast("ইউজার আইডিতে শুরুতে BP থাকলে BP সহ ১২ ডিজিট অথবা CIV থাকলে CIV সহ ১৩ ডিজিট দিন!", "error");
+                return;
+            }
+
+            uc.designation = document.getElementById("uc-edit-designation").value;
+            uc.userId = userId;
+            uc.officerName = document.getElementById("uc-edit-officer").value.trim();
+            uc.password = document.getElementById("uc-edit-pass").value.trim();
+
+            addSystemLog("ইউনিট চীফ আইডি ইডিট", `${uc.unit} এর ইউনিট চীফ তথ্য আপডেট করা হয়েছে।`);
+            saveState();
+            closeModal("uc-edit-modal");
+            showToast("ইউনিট চীফ আইডি সফলভাবে আপডেট হয়েছে!", "success");
+            renderUnitChiefsTable();
+        }
+
+        // --- Admin Tab 6: NGPIMS Database ---
+        function switchNgpimsSub(sub) {
+            ngSubTab = sub;
+            ["db", "add", "recycle"].forEach(k => {
+                document.getElementById("ng-sub-" + k).className = (k === sub)
+                    ? "px-4 py-2 rounded-xl text-sm font-bold bg-blue-700 text-white"
+                    : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+            });
+
+            const unitSel = document.getElementById("ng-add-unit");
+            if (unitSel && unitSel.options.length === 0) {
+                unitSel.innerHTML = `<option value="">-- ইউনিট নির্বাচন করুন --</option>` + WORKPLACES.map(w => `<option value="${w}">${w}</option>`).join("");
+            }
+
+            document.getElementById("ngpims-add-form").classList.toggle("hidden", sub !== "add");
+            document.getElementById("ngpims-table-wrap").classList.toggle("hidden", sub === "add");
+            if (sub !== "add") {
+                ngCurrentPage = 1;
+                renderNgpimsDbTable();
+            }
+        }
+
+        function addNgpimsMember(e) {
+            e.preventDefault();
+            const bpCiv = document.getElementById("ng-add-bpciv").value.trim().toUpperCase();
+            const isValidBP = /^BP\d{10}$/.test(bpCiv);
+            const isValidCIV = /^CIV\d{10}$/.test(bpCiv);
+
+            if (!isValidBP && !isValidCIV) {
+                showToast("BP সহ ১২ ডিজিট অথবা CIV সহ ১৩ ডিজিট দিন!", "error");
+                return;
+            }
+            if (appState.ngpims.some(r => !r.deleted && r.bpCiv === bpCiv)) {
+                showToast("এই BP/CIV ইতিপূর্বে NGPIMS ডাটাবেইজে রয়েছে!", "error");
+                return;
+            }
+
+            const rank = document.getElementById("ng-add-rank").value;
+            const brushNo = document.getElementById("ng-add-brush").value.trim();
+            const name = document.getElementById("ng-add-name").value.trim();
+            const gender = document.getElementById("ng-add-gender").value;
+            const policeJoinDate = formatDateDMY(document.getElementById("ng-add-police-join").value);
+            const unit = document.getElementById("ng-add-unit").value;
+            const joinDate = formatDateDMY(document.getElementById("ng-add-joindate").value);
+            const remark = document.getElementById("ng-add-remark").value.trim() || "সক্রিয়";
+
+            appState.ngpims.unshift({
+                id: "NG-" + Date.now(),
+                bpCiv,
+                rank,
+                brushNo,
+                name,
+                gender,
+                unit,
+                policeJoinDate,
+                joinDate,
+                remark,
+                deleted: false
+            });
+
+            addSystemLog("NGPIMS ডাটা যুক্ত", `নতুন সদস্য ${name} (${bpCiv}) NGPIMS ডাটাবেইজে যুক্ত করা হয়েছে।`);
+            saveState();
+            e.target.reset();
+            showToast("NGPIMS ডাটাবেইজে নতুন সদস্য সফলভাবে যুক্ত হয়েছে!", "success");
+            switchNgpimsSub("db");
+        }
+
+        function renderNgpimsDbTable() {
+            const isRecycle = (ngSubTab === "recycle");
+            const search = (document.getElementById("ng-search").value || "").toLowerCase();
+            const pageSizeVal = document.getElementById("ng-page-size").value;
+
+            let list = appState.ngpims.filter(r => Boolean(r.deleted) === isRecycle);
+            if (search) {
+                list = list.filter(r =>
+                    r.bpCiv.toLowerCase().includes(search) ||
+                    r.name.toLowerCase().includes(search) ||
+                    (r.brushNo || "").toLowerCase().includes(search) ||
+                    r.unit.toLowerCase().includes(search) ||
+                    r.rank.toLowerCase().includes(search)
+                );
+            }
+
+            const total = list.length;
+            let pageSize = pageSizeVal === "ALL" ? total || 1 : parseInt(pageSizeVal);
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (ngCurrentPage > totalPages) ngCurrentPage = totalPages;
+
+            const startIdx = (ngCurrentPage - 1) * pageSize;
+            const slice = pageSizeVal === "ALL" ? list : list.slice(startIdx, startIdx + pageSize);
+
+            document.getElementById("ng-page-info").textContent = `মোট: ${toBanglaDigits(total)} | পৃষ্ঠা: ${toBanglaDigits(ngCurrentPage)}/${toBanglaDigits(totalPages)}`;
+
+            const tbody = document.getElementById("ngpims-db-tbody");
+            if (slice.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" class="p-6 text-center text-slate-500">কোনো ডাটা পাওয়া যায়নি।</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = slice.map((r, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 border-r font-bold">${toBanglaDigits(startIdx + idx + 1)}</td>
+                    <td class="p-3 border-r font-bold text-blue-900">${r.bpCiv}</td>
+                    <td class="p-3 border-r">${r.rank}</td>
+                    <td class="p-3 border-r">${r.brushNo ? toBanglaDigits(r.brushNo) : '-'}</td>
+                    <td class="p-3 border-r font-semibold">${r.name}</td>
+                    <td class="p-3 border-r">${r.gender || 'পুরুষ'}</td>
+                    <td class="p-3 border-r font-semibold text-indigo-800">${r.unit}</td>
+                    <td class="p-3 border-r">${r.policeJoinDate || '-'}</td>
+                    <td class="p-3 border-r">${r.joinDate}</td>
+                    <td class="p-3 border-r text-xs">${r.remark || ''}</td>
+                    <td class="p-3 flex gap-1.5">
+                        ${!isRecycle ? `
+                            <button onclick="openNgpimsEditModal('${r.id}')" class="px-2.5 py-1 rounded bg-blue-600 text-white text-xs font-bold">ইডিট</button>
+                            <button onclick="deleteNgpimsRecord('${r.id}')" class="px-2.5 py-1 rounded bg-rose-600 text-white text-xs font-bold">ডিলিট</button>
+                        ` : `
+                            <button onclick="restoreNgpimsRecord('${r.id}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold">রিস্টোর</button>
+                        `}
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function prevNgPage() {
+            if (ngCurrentPage > 1) {
+                ngCurrentPage--;
+                renderNgpimsDbTable();
+            }
+        }
+
+        function nextNgPage() {
+            const pageSizeVal = document.getElementById("ng-page-size").value;
+            if (pageSizeVal === "ALL") return;
+            const isRecycle = (ngSubTab === "recycle");
+            const total = appState.ngpims.filter(r => Boolean(r.deleted) === isRecycle).length;
+            const totalPages = Math.ceil(total / parseInt(pageSizeVal));
+            if (ngCurrentPage < totalPages) {
+                ngCurrentPage++;
+                renderNgpimsDbTable();
+            }
+        }
+
+        function openNgpimsEditModal(id) {
+            const rec = appState.ngpims.find(r => r.id === id);
+            if (!rec) return;
+
+            const unitSelect = document.getElementById("ng-edit-unit");
+            if (unitSelect) {
+                unitSelect.innerHTML = `<option value="">-- ইউনিট নির্বাচন করুন --</option>` +
+                    WORKPLACES.map(w => `<option value="${w}">${w}</option>`).join("");
+            }
+
+            document.getElementById("ng-edit-id").value = rec.id;
+            document.getElementById("ng-edit-info").value = `${rec.bpCiv} - ${rec.name}`;
+            unitSelect.value = WORKPLACES.includes(rec.unit) ? rec.unit : "";
+            document.getElementById("ng-edit-rank").value = rec.rank || "কনস্টেবল";
+            document.getElementById("ng-edit-brush").value = rec.brushNo || "";
+            document.getElementById("ng-edit-remark").value = rec.remark || "";
+            openModal("ngpims-edit-modal");
+        }
+
+        function saveNgpimsUnitEdit() {
+            const id = document.getElementById("ng-edit-id").value;
+            const newUnit = document.getElementById("ng-edit-unit").value;
+            const newRank = document.getElementById("ng-edit-rank").value;
+            const newBrush = document.getElementById("ng-edit-brush").value.trim();
+            const newRemark = document.getElementById("ng-edit-remark").value.trim();
+
+            if (!newUnit) {
+                showToast("অনুগ্রহ করে কর্মস্থল নির্বাচন করুন!", "error");
+                return;
+            }
+
+            const rec = appState.ngpims.find(r => r.id === id);
+            if (!rec) return;
+            rec.unit = newUnit;
+            rec.rank = newRank;
+            rec.brushNo = newBrush;
+            rec.remark = newRemark;
+            addSystemLog("NGPIMS তথ্য আপডেট", `${rec.name} (${rec.bpCiv}) এর কর্মস্থল (${newUnit}), পদবি (${newRank}), ব্রাশ নং ও রিমার্ক আপডেট করা হয়েছে।`);
+            saveState();
+            closeModal("ngpims-edit-modal");
+            showToast("NGPIMS তথ্য সফলভাবে আপডেট হয়েছে!", "success");
+            renderNgpimsDbTable();
+        }
+
+        function deleteNgpimsRecord(id) {
+            const rec = appState.ngpims.find(r => r.id === id);
+            if (!rec) return;
+            rec.deleted = true;
+            saveState();
+            renderNgpimsDbTable();
+            showToast("NGPIMS ডাটা রিসাইকেল বিনে পাঠানো হয়েছে।", "info");
+        }
+
+        function restoreNgpimsRecord(id) {
+            const rec = appState.ngpims.find(r => r.id === id);
+            if (!rec) return;
+            rec.deleted = false;
+            saveState();
+            if (admMainTab === "recycle") renderGlobalRecycleBin();
+            else renderNgpimsDbTable();
+            showToast("NGPIMS ডাটা পুনরুদ্ধার করা হয়েছে।", "success");
+        }
+
+        // --- Admin Tab 7: Logs ---
+        function renderLogsTable() {
+            const search = (document.getElementById("log-search").value || "").toLowerCase();
+            let list = appState.logs;
+            if (search) {
+                list = list.filter(l =>
+                    l.action.toLowerCase().includes(search) ||
+                    l.actor.toLowerCase().includes(search) ||
+                    l.details.toLowerCase().includes(search)
+                );
+            }
+            const tbody = document.getElementById("logs-tbody");
+            tbody.innerHTML = list.map((l, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 border-r font-bold">${toBanglaDigits(idx + 1)}</td>
+                    <td class="p-3 border-r text-xs">${l.timestamp}</td>
+                    <td class="p-3 border-r font-bold text-blue-900">${l.action}</td>
+                    <td class="p-3 border-r">${l.actor}</td>
+                    <td class="p-3 text-xs">${l.details}</td>
+                </tr>
+            `).join("");
+        }
+
+        // ==================== 14. TABLE SORTING, PRINTING & EXCEL EXPORT ====================
+        function sortTable(datasetKey, field) {
+            const key = datasetKey + "_" + field;
+            sortState[key] = !sortState[key];
+            const asc = sortState[key];
+
+            const comparator = (a, b) => {
+                const valA = String(a[field] || "").toLowerCase();
+                const valB = String(b[field] || "").toLowerCase();
+                return asc ? valA.localeCompare(valB, 'bn') : valB.localeCompare(valA, 'bn');
+            };
+
+            if (datasetKey === "homePending" || datasetKey === "ucApps" || datasetKey === "admApps") {
+                appState.applications.sort(comparator);
+                if (datasetKey === "homePending") renderHomePendingTable();
+                else if (datasetKey === "ucApps") renderUcApplications();
+                else renderAdminApplications();
+            } else if (datasetKey === "notices") {
+                appState.notices.sort(comparator);
+                renderAdminNoticesTable();
+            } else if (datasetKey === "unitChiefs") {
+                appState.unitChiefs.sort(comparator);
+                renderUnitChiefsTable();
+            } else if (datasetKey === "ngpims") {
+                appState.ngpims.sort(comparator);
+                renderNgpimsDbTable();
+            } else if (datasetKey === "logs") {
+                appState.logs.sort(comparator);
+                renderLogsTable();
+            }
+        }
+
+        function printTableSection(tableId, title) {
+            const tableEl = document.getElementById(tableId);
+            if (!tableEl) return;
+            const clone = tableEl.cloneNode(true);
+            const printArea = document.getElementById("print-area");
+            printArea.innerHTML = `
+                <div style="font-family: 'SolaimanLipi', sans-serif;">
+                    <h2 style="text-align: center; margin-bottom: 4px;">বান্দরবান পার্বত্য জেলা পুলিশ</h2>
+                    <h3 style="text-align: center; margin-top: 0; margin-bottom: 14px;">${title}</h3>
+                    <div style="font-size: 10pt;">${clone.outerHTML}</div>
+                    <div style="margin-top: 16px; display: flex; justify-content: space-between; font-size: 9pt;">
+                        <span>প্রিন্ট: ${toBanglaDigits(getCurrentDateTimeBn())}</span>
+                        <span>Dev By T261</span>
+                    </div>
+                </div>
+            `;
+            printArea.querySelectorAll("table").forEach(t => {
+                t.style.width = "100%";
+                t.style.borderCollapse = "collapse";
+            });
+            printArea.querySelectorAll("th, td").forEach(cell => {
+                cell.style.border = "1px solid #444";
+                cell.style.padding = "5px";
+                cell.style.textAlign = "left";
+            });
+            printArea.classList.remove("hidden");
+            window.print();
+            setTimeout(() => printArea.classList.add("hidden"), 500);
+        }
+
+        function exportTableToExcel(tableId, fileName) {
+            const table = document.getElementById(tableId);
+            if (!table || typeof XLSX === "undefined") {
+                showToast("Excel এক্সপোর্ট প্রস্তুত নয়।", "error");
+                return;
+            }
+            const wb = XLSX.utils.table_to_book(table, { sheet: "Sheet1" });
+            XLSX.writeFile(wb, `${fileName}_${Date.now()}.xlsx`);
+            showToast("Excel ফাইল ডাউনলোড শুরু হয়েছে!", "success");
+        }
+
+        function exportNgpimsAllToExcel() {
+            if (typeof XLSX === "undefined") return;
+            const activeRecords = appState.ngpims.filter(r => !r.deleted).map((r, i) => ({
+                "SL": i + 1,
+                "BP/CIV": r.bpCiv,
+                "RANK": r.rank,
+                "BRASH NO": r.brushNo || "",
+                "NAME": r.name,
+                "জেন্ডার": r.gender || "পুরুষ",
+                "বর্তমান ইউনিট": r.unit,
+                "পুলিশে যোগদান": r.policeJoinDate || "",
+                "Joining Date (Bandarban)": r.joinDate,
+                "Remark": r.remark || ""
+            }));
+            const ws = XLSX.utils.json_to_sheet(activeRecords);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "NGPIMS_DB");
+            XLSX.writeFile(wb, `NGPIMS_Database_${Date.now()}.xlsx`);
+            showToast("সম্পূর্ণ NGPIMS ডাটাবেইজ Excel আকারে ডাউনলোড হয়েছে!", "success");
+        }
+
+        function refreshAllViews() {
+            renderNoticeSlider();
+            renderHomePendingTable();
+            if (currentUser && currentUser.role === "admin") renderAdminDashboard();
+            if (currentUser && currentUser.role === "unitchief") renderUcDashboard();
+        }
+
+        // ==================== 15. INITIALIZE ON WINDOW LOAD ====================
+        window.onload = function () {
+            initAppData();
+            populateApplicationDropdowns();
+            renderNoticeSlider();
+            renderHomePendingTable();
+            slideInterval = setInterval(nextSlide, 6000);
+        };
+    </script>
+</body>
+</html>
+```
