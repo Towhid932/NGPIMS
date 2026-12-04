@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -541,8 +540,7 @@
                     <div class="text-center border-b-2 border-slate-800 pb-4 mb-4">
                         <p class="text-sm font-semibold">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</p>
                         <h2 class="text-xl font-bold text-slate-900">বাংলাদেশ পুলিশ</h2>
-                        <h3 class="text-base font-bold text-slate-800">রিজার্ভ অফিস</h3>
-                        <h3 class="text-base font-bold text-slate-800">বান্দরবান পার্বত্য জেলা।</h3>
+                        <h3 class="text-base font-bold text-slate-800">পুলিশ সুপারের কার্যালয় (রিজার্ভ অফিস), বান্দরবান পার্বত্য জেলা</h3>
                     </div>
 
                     <div class="flex flex-wrap justify-between items-center text-sm font-semibold mb-4 gap-2">
@@ -1063,7 +1061,7 @@
                             </span>
                         </div>
                         <div class="flex flex-col sm:flex-row gap-2">
-                            <input type="url" id="gas-webapp-url" placeholder="https://script.google.com/macros/s/AKfycbwUI0DZY0VUiMmePJYOU93CxGE6gPrQJyJE6UAqS61OmNScc1r84SLAPWp_XekmWSlw/exec"
+                            <input type="url" id="gas-webapp-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
                                 class="flex-1 px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white font-mono outline-none focus:border-emerald-500">
                             <button type="button" onclick="saveGasEndpoint()"
                                 class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5">
@@ -2446,16 +2444,16 @@
             const isInsideSadar = matchedUnitObj ? matchedUnitObj.comment === 'সদরে' : !workplace.includes('বাহিরে');
             const hillCap = isInsideSadar ? 3000 : 5000;
             const rawHill = june26Basic * 0.20;
-            const cappedHill = Math.min(rawHill, hillCap);
+            const monthlyHill = Math.min(rawHill, hillCap);
 
             const [jDay, jMonth, jYear] = rec.joinDate.split('-').map(Number);
-            let finalHill = Math.round(cappedHill);
-            let hillNote = `৩০ জুন ২০২৬ বেসিকের ২০% (${Math.round(rawHill)}৳), ${isInsideSadar ? 'সদরে সর্বোচ্চ ৩০০০৳' : 'বাহিরে সর্বোচ্চ ৫০০০৳'} = ${finalHill}৳`;
+            let finalHill = Math.round(monthlyHill);
+            let hillNote = `৩০ জুন ২০২৬ বেসিক (${june26Basic}৳) এর ২০% = ${Math.round(rawHill)}৳, ${isInsideSadar ? 'সদরে সর্বোচ্চ ৩,০০০৳' : 'সদর বহির্ভূত সর্বোচ্চ ৫,০০০৳'} অনুযায়ী মাসিক ভাতা = ${finalHill}৳`;
 
             if ((jMonth - 1) === nextMonth.monthIndex && jYear === nextMonth.year) {
-                const payableDays = Math.max(1, 30 - jDay);
-                finalHill = Math.round((hillCap / 30) * payableDays);
-                hillNote = `যোগদানের মাস হওয়ায়: (${hillCap} ÷ ৩০) × (৩০ - ${jDay} = ${payableDays} দিন) = ${finalHill}৳`;
+                const payableDays = Math.max(0, 30 - jDay);
+                finalHill = Math.round((monthlyHill / 30) * payableDays);
+                hillNote = `যোগদানের মাস হওয়ায় মাসিক ভাতা (${Math.round(monthlyHill)}৳ ÷ ৩০) × (৩০ - ${jDay} = ${payableDays} দিন) = ${finalHill}৳`;
             }
             document.getElementById('lb-hill').value = finalHill;
 
